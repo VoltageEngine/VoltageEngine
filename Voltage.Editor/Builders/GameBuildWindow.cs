@@ -251,7 +251,7 @@ public class GameBuildWindow
 
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("When enabled, the game is published in Debug configuration.\n" +
+				ImGuiSafe.SetTooltipSafe("When enabled, the game is published in Debug configuration.\n" +
 				                 "Debug builds include full symbols and skip optimizations,\n" +
 				                 "making it easier to diagnose runtime issues.\n\n" +
 				                 "When disabled (default), the game is published in Release\n" +
@@ -271,7 +271,7 @@ public class GameBuildWindow
 			if (Gui.Checkbox("Native AOT", ref nativeAotValue))
 				_nativeAot.Value = nativeAotValue;
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("On: the trimmed native build you ship.\nOff: a plain self-contained build that is faster and needs no C++ build tools.");
+				ImGuiSafe.SetTooltipSafe("On: the trimmed native build you ship.\nOff: a plain self-contained build that is faster and needs no C++ build tools.");
 
 			VoltageEditorUtils.SmallVerticalSpace();
 
@@ -290,7 +290,7 @@ public class GameBuildWindow
 
 					if (ImGui.IsItemHovered())
 					{
-						ImGui.SetTooltip(
+						ImGuiSafe.SetTooltipSafe(
 							"NativeAOT links the Linux binary against the build machine's glibc. When the editor\n" +
 							"runs inside a newer-glibc container (e.g. distrobox), a direct build only runs there.\n\n" +
 							"When enabled (default), the AOT publish runs inside an Ubuntu 20.04 (glibc 2.31)\n" +
@@ -320,7 +320,7 @@ public class GameBuildWindow
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Compiles textures, Aseprite files and fonts to .xnb with MGCB; configure it under Build > Asset Build.");
+				ImGuiSafe.SetTooltipSafe("Compiles textures, Aseprite files and fonts to .xnb with MGCB; configure it under Build > Asset Build.");
 
 			VoltageEditorUtils.SmallVerticalSpace();
 
@@ -353,7 +353,7 @@ public class GameBuildWindow
 				OpenDependencyCheck();
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip(
+				ImGuiSafe.SetTooltipSafe(
 					"Verify the NativeAOT build toolchain for the current platform\n" +
 					"(clang/ld/zlib on Linux, MSVC + Windows SDK on Windows, Xcode tools on macOS).\n\n" +
 					"Informational only - this never blocks building.");
@@ -483,7 +483,7 @@ public class GameBuildWindow
 		Gui.InvisibleButton("##Resize build scenes", gripSize);
 		if (ImGui.IsItemHovered() || ImGui.IsItemActive()) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeNS);
 		if (ImGui.IsItemActive()) _sceneListRows = Math.Max(6, _sceneListRows + ImGui.GetIO().MouseDelta.Y / rowHeight);
-		if (ImGui.IsItemHovered()) ImGui.SetTooltip("Drag to resize the scene list vertically.");
+		if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Drag to resize the scene list vertically.");
 		ImGui.GetWindowDrawList().AddLine(grip + new Num.Vector2(gripSize.X * 0.4f, gripSize.Y * 0.5f),
 			grip + new Num.Vector2(gripSize.X * 0.6f, gripSize.Y * 0.5f), ImGui.GetColorU32(ImGuiCol.Separator), 2);
 		int included = _availableScenes.Count(scene => SceneBuildSelection.Included(project.ProjectPath, project.ScenesFolder, scene, project.Settings.BuildScenes, _debugBuild.Value));
@@ -546,7 +546,7 @@ public class GameBuildWindow
 
 		if (ImGui.IsItemHovered())
 		{
-			ImGui.SetTooltip("The .vscene file that will be loaded when the game starts.\n" +
+			ImGuiSafe.SetTooltipSafe("The .vscene file that will be loaded when the game starts.\n" +
 			                 "This is saved into ProjectSettings.json so the game executable\n" +
 			                 "knows which scene to load at runtime.");
 		}

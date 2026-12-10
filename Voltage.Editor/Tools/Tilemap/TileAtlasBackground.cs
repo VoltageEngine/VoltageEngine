@@ -1,5 +1,6 @@
 using System;
 using ImGuiNET;
+using Voltage.Editor.Utils;
 using Voltage.Editor.Persistence;
 using Num = System.Numerics;
 
@@ -42,7 +43,7 @@ namespace Voltage.Editor.Tools.Tilemap
 
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("Preview backdrop only.\n" +
+				ImGuiSafe.SetTooltipSafe("Preview backdrop only.\n" +
 				                 "The tiles you place are unaffected.");
 			}
 

@@ -79,7 +79,7 @@ namespace Voltage.Editor.SceneFile
 			
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("Name of the new scene file (without .vscene extension)");
+				ImGuiSafe.SetTooltipSafe("Name of the new scene file (without .vscene extension)");
 			}
 			
             ImGui.Text("Folder:");
@@ -103,7 +103,7 @@ namespace Voltage.Editor.SceneFile
 			Gui.Checkbox("Create and load scene", ref _createAndLoad);
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("If checked, the newly created scene will be loaded immediately");
+				ImGuiSafe.SetTooltipSafe("If checked, the newly created scene will be loaded immediately");
 			}
 		}
 		

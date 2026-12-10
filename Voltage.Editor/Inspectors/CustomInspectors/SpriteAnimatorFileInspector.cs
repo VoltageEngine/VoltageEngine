@@ -146,7 +146,7 @@ namespace Voltage.Editor.Inspectors.CustomInspectors
             }
 
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("This animation is serialized and plays automatically the next time the scene loads.");
+                ImGuiSafe.SetTooltipSafe("This animation is serialized and plays automatically the next time the scene loads.");
         }
 
         private void RefreshDefaultAnimNames(SpriteAnimator animator)

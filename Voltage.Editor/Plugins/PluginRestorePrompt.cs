@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ImGuiNET;
+using Voltage.Editor.Utils;
 using Num = System.Numerics;
 
 namespace Voltage.Editor.Plugins
@@ -279,7 +280,7 @@ namespace Voltage.Editor.Plugins
 
 			if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled) && fetchable == 0)
 			{
-				ImGui.SetTooltip(
+				ImGuiSafe.SetTooltipSafe(
 					"Nothing here is a download. Each plugin above says what it actually needs - a folder\n" +
 					"pointed at again, or somebody to publish it.");
 			}
@@ -296,7 +297,7 @@ namespace Voltage.Editor.Plugins
 
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip(_installing
+				ImGuiSafe.SetTooltipSafe(_installing
 					? "Closes this dialog. The installs keep running - progress is in the Plugin Manager."
 					: "The plugins stay unavailable, and anything they provide keeps showing as missing.\n" +
 					  "Plugins > Restore Plugins asks again.");
@@ -322,7 +323,7 @@ namespace Voltage.Editor.Plugins
 
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip(
+				ImGuiSafe.SetTooltipSafe(
 					"Point this plugin at a folder on this machine - a checkout of it you already have, or the\n" +
 					"folder it moved to. The folder has to hold a plugin.json with this plugin's id.\n\n" +
 					"Kept in plugins.local.json, which is not committed: it is your path, not the team's.");
@@ -337,7 +338,7 @@ namespace Voltage.Editor.Plugins
 
 				if (ImGui.IsItemHovered())
 				{
-					ImGui.SetTooltip(
+					ImGuiSafe.SetTooltipSafe(
 						"Removes this machine's local folder for the plugin. The project's own source is used\n" +
 						"instead - or, if it has none, it is reported as never published.");
 				}
@@ -365,7 +366,7 @@ namespace Voltage.Editor.Plugins
 
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip(
+				ImGuiSafe.SetTooltipSafe(
 					$"{listing.RegistryName ?? "A registry"} lists this plugin id. Installing points the project\n" +
 					"at that source, so everyone else restores the same thing.");
 			}

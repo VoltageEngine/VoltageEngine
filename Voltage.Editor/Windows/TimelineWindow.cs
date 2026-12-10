@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using ImGuiNET;
+using Voltage.Editor.Utils;
 using Voltage.Cinematics;
 using Voltage.Sprites;
 using Voltage.Utils;
@@ -256,7 +257,7 @@ namespace Voltage.Editor.Windows
 			if (wasRecording)
 				ImGui.PopStyleColor(2);
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Record: move a bound entity in the scene (or zoom its camera) and a keyframe is\nwritten at the playhead. Scrub to a time first, then move the entity.");
+				ImGuiSafe.SetTooltipSafe("Record: move a bound entity in the scene (or zoom its camera) and a keyframe is\nwritten at the playhead. Scrub to a time first, then move the entity.");
 
 			SameLineIfFits($"| {_scrub:0.00}s");
 			ImGui.TextColored(Muted, $"| {_scrub:0.00}s");
@@ -269,7 +270,7 @@ namespace Voltage.Editor.Windows
 			if (Gui.Button("Zoom in"))
 				_pixelsPerSecond = Math.Min(600f, _pixelsPerSecond * 1.25f);
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Zoom the time axis, or hold Ctrl/Cmd and scroll over the timeline.");
+				ImGuiSafe.SetTooltipSafe("Zoom the time axis, or hold Ctrl/Cmd and scroll over the timeline.");
 
 			SameLineIfFits("Length", 80f + ImGui.GetStyle().ItemInnerSpacing.X);
 			ImGui.SetNextItemWidth(80);
@@ -283,14 +284,14 @@ namespace Voltage.Editor.Windows
 				SameLineIfFits($"content runs to {contentEnd:0.00}s");
 				ImGui.TextColored(Warn, $"content runs to {contentEnd:0.00}s");
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip("Anything past Length never plays. Press Fit to extend the timeline.");
+					ImGuiSafe.SetTooltipSafe("Anything past Length never plays. Press Fit to extend the timeline.");
 			}
 
 			SameLineIfFits("Fit");
 			if (Gui.Button("Fit"))
 				_asset.Duration = Math.Max(0.1f, contentEnd);
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Set Length to the end of the last keyframe, clip, event or marker.");
+				ImGuiSafe.SetTooltipSafe("Set Length to the end of the last keyframe, clip, event or marker.");
 
 			SameLineIfFits("Save");
 			if (Gui.Button("Save"))
@@ -541,7 +542,7 @@ namespace Voltage.Editor.Windows
 			if (Gui.Button("Reload Nested"))
 				TimelineNestedTrack.ClearCache();
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Nested timelines are cached. Press this after editing one to see the change.");
+				ImGuiSafe.SetTooltipSafe("Nested timelines are cached. Press this after editing one to see the change.");
 		}
 
 		#endregion
@@ -731,7 +732,7 @@ namespace Voltage.Editor.Windows
 				dl.AddText(new Num.Vector2(origin.X + 6f, cy - fontH * 0.5f), colText, lane.Name);
 				dl.PopClipRect();
 				if (hovered && mouse.X < timeX && mouse.Y >= y && mouse.Y < y + trackH)
-					ImGui.SetTooltip(lane.Name);
+					ImGuiSafe.SetTooltipSafe(lane.Name);
 			}
 
 			// Gutter corner over the ruler.
@@ -1421,7 +1422,7 @@ namespace Voltage.Editor.Windows
 				ImGui.SetNextItemWidth(150);
 				if (Gui.Combo("On Skip", ref skip, SkipNames, SkipNames.Length)) e.OnSkip = (SkipBehavior)skip;
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip("Skip = dropped when the player skips.\nFireImmediately = still runs (give item, spawn boss).");
+					ImGuiSafe.SetTooltipSafe("Skip = dropped when the player skips.\nFireImmediately = still runs (give item, spawn boss).");
 
 				ImGui.SameLine();
 				if (Gui.SmallButton("Remove")) { _asset.Events.RemoveAt(i); _asset.InvalidateEventOrder(); ImGui.PopID(); break; }

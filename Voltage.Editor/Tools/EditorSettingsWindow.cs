@@ -156,7 +156,7 @@ namespace Voltage.Editor.Tools
 						catch (System.Exception ex) when (ex is System.IO.IOException or System.UnauthorizedAccessException) { Debug.Error("Could not save the graphics backend: " + ex.Message); }
 					}
 					if (ImGui.IsItemHovered())
-						ImGui.SetTooltip("The graphics API the editor renders with. Greyed entries cannot run on this machine or are not in this build; hover them for the reason.");
+						ImGuiSafe.SetTooltipSafe("The graphics API the editor renders with. Greyed entries cannot run on this machine or are not in this build; hover them for the reason.");
 					ImGui.TextWrapped($"Running on {GraphicsBackendSelector.Label(GraphicsBackendSelector.Running)}. A change applies the next time the editor starts.");
 					VoltageEditorUtils.SmallVerticalSpace();
 					ImGui.Unindent();
@@ -176,7 +176,7 @@ namespace Voltage.Editor.Tools
 
 					if (ImGui.IsItemHovered())
 					{
-						ImGui.SetTooltip("Automatically open the generated 'Visual Studio' Solution file when new Project is created.");
+						ImGuiSafe.SetTooltipSafe("Automatically open the generated 'Visual Studio' Solution file when new Project is created.");
 					}
 
 					VoltageEditorUtils.SmallVerticalSpace();
@@ -197,7 +197,7 @@ namespace Voltage.Editor.Tools
 					
 					if (ImGui.IsItemHovered())
 					{
-						ImGui.SetTooltip("Compile all scripts when a project opens. When off, script components show as missing until you compile.");
+						ImGuiSafe.SetTooltipSafe("Compile all scripts when a project opens. When off, script components show as missing until you compile.");
 					}
 					
 					VoltageEditorUtils.SmallVerticalSpace();
@@ -210,7 +210,7 @@ namespace Voltage.Editor.Tools
 					
 					if (ImGui.IsItemHovered())
 					{
-						ImGui.SetTooltip("Automatically close the script compilation progress window after 2 seconds when compilation completes");
+						ImGuiSafe.SetTooltipSafe("Automatically close the script compilation progress window after 2 seconds when compilation completes");
 					}
 
 					VoltageEditorUtils.SmallVerticalSpace();
@@ -239,7 +239,7 @@ namespace Voltage.Editor.Tools
 					
 					if (ImGui.IsItemHovered())
 					{
-						ImGui.SetTooltip("Automatically close the effects compilation progress window after 2 seconds when compilation completes");
+						ImGuiSafe.SetTooltipSafe("Automatically close the effects compilation progress window after 2 seconds when compilation completes");
 					}
 
 					VoltageEditorUtils.SmallVerticalSpace();
@@ -260,7 +260,7 @@ namespace Voltage.Editor.Tools
 
 					if (ImGui.IsItemHovered())
 					{
-						ImGui.SetTooltip("Disable debug features while the game is in play mode.");
+						ImGuiSafe.SetTooltipSafe("Disable debug features while the game is in play mode.");
 					}
 
 					VoltageEditorUtils.SmallVerticalSpace();
@@ -277,7 +277,7 @@ namespace Voltage.Editor.Tools
 						SnapToGrid = snap;
 
 					if (ImGui.IsItemHovered())
-						ImGui.SetTooltip("Rounds entity position to the grid when moving or dropping. Hold Ctrl while dragging to invert.");
+						ImGuiSafe.SetTooltipSafe("Rounds entity position to the grid when moving or dropping. Hold Ctrl while dragging to invert.");
 
 					int gridSize = SnapGridSize;
 					ImGui.SetNextItemWidth(160f);

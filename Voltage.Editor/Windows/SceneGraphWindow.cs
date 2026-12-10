@@ -140,7 +140,7 @@ public class SceneGraphWindow
 		if (Gui.ArrowButton("Scene Graph Sections", ImGuiDir.Down))
 			ImGui.OpenPopup("scene-graph-sections");
 		if (ImGui.IsItemHovered())
-			ImGui.SetTooltip("Show or hide Scene Graph sections");
+			ImGuiSafe.SetTooltipSafe("Show or hide Scene Graph sections");
 		if (!Gui.BeginPopup("scene-graph-sections"))
 			return;
 		ImGui.TextDisabled("Visible sections");

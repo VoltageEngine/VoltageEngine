@@ -109,7 +109,7 @@ namespace Voltage.Editor.Windows
 		private static void Tip(string text)
 		{
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip(text);
+				ImGuiSafe.SetTooltipSafe(text);
 		}
 	}
 }

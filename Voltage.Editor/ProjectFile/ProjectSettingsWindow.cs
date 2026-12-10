@@ -291,7 +291,7 @@ namespace Voltage.Editor.ProjectFile
 				}
 
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip("Writes the version into the .voltage file. Commit it so the team moves together.");
+					ImGuiSafe.SetTooltipSafe("Writes the version into the .voltage file. Commit it so the team moves together.");
 			}
 
 			if (!string.IsNullOrEmpty(_engineVersionMessage))
@@ -406,7 +406,7 @@ namespace Voltage.Editor.ProjectFile
 					ImGui.OpenPopup("project-background-color-popup");
 
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip("Background Clear Color - click to pick.");
+					ImGuiSafe.SetTooltipSafe("Background Clear Color - click to pick.");
 
 				if (Gui.BeginPopup("project-background-color-popup"))
 				{
@@ -455,9 +455,9 @@ namespace Voltage.Editor.ProjectFile
 				ImGui.Text("Resolution Policy:");
 				if (Gui.Checkbox("Smooth pixel art", ref _smoothPixelArt)) _hasUnsavedChanges = true;
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip("Integer-sized art pixels and camera motion at display-pixel precision. Applies to BestFit, ShowAll and ShowAllPixelPerfect scenes. Fills the viewport using the closest integer scale to the design resolution; visible scene area varies with viewport dimensions. Keep camera zoom at 1.");
+					ImGuiSafe.SetTooltipSafe("Whole-number pixel scaling with smooth camera motion, for BestFit, ShowAll and ShowAllPixelPerfect scenes. How much of the scene is visible depends on the viewport size. Keep camera zoom at 1.");
 				if (Gui.Checkbox("Fixed camera frame", ref _smoothPixelArtFixedFrame)) _hasUnsavedChanges = true;
-				if (ImGui.IsItemHovered()) ImGui.SetTooltip("Fit the design-resolution world frame inside the viewport without changing camera coverage. Uses integer internal rendering and scales the preview continuously as the panel resizes. Requires smooth pixel art.");
+				if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Always shows exactly the design resolution, scaled to fit the viewport as it resizes. Requires Smooth pixel art.");
 				ImGui.SetNextItemWidth(-1);
 				
 				// Store current policy name for tooltip
@@ -470,10 +470,10 @@ namespace Voltage.Editor.ProjectFile
 				{
 					var description = GetResolutionPolicyDescription(currentPolicyName);
 					ImGui.BeginTooltip();
-					ImGui.PushTextWrapPos(400f);
+					ImGui.PushTextWrapPos(ImGui.GetFontSize() * 35.0f);
 					ImGuiSafe.TextColoredSafe(new Vector4(0.7f, 1.0f, 0.7f, 1.0f), currentPolicyName);
 					ImGui.Separator();
-					ImGuiSafe.TextWrappedSafe(description);
+					ImGui.TextUnformatted(description);
 					ImGui.PopTextWrapPos();
 					ImGui.EndTooltip();
 				}
@@ -524,7 +524,7 @@ namespace Voltage.Editor.ProjectFile
 				
 				if (ImGui.IsItemHovered())
 				{
-					ImGui.SetTooltip("Relative path to the content folder");
+					ImGuiSafe.SetTooltipSafe("Relative path to the content folder");
 				}
 				
 				ImGui.Unindent();
@@ -603,9 +603,9 @@ namespace Voltage.Editor.ProjectFile
 			ImGui.SetNextItemWidth(260f);
 			if (Tools.GraphicsBackendPicker.Draw("Graphics backend##Project", ref _graphicsBackend, gameBuild: true)) _hasUnsavedChanges = true;
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("The game's default graphics API. Players can pick another in a settings menu that offers it; greyed entries say why they cannot run.");
+				ImGuiSafe.SetTooltipSafe("The game's default graphics API. Players can pick another in a settings menu that offers it; greyed entries say why they cannot run.");
 			if (Gui.Checkbox("Deferred lighting", ref _deferredLighting)) _hasUnsavedChanges = true;
-			if (ImGui.IsItemHovered()) ImGui.SetTooltip("Default renderer for all scenes. Reload the scene after changing this setting. HUD and dialogue remain unlit.");
+			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Default renderer for all scenes. Reload the scene after changing this setting. HUD and dialogue remain unlit.");
 			if (_deferredLighting && ImGui.ColorEdit4("Ambient light", ref _ambientLightColor, ImGuiColorEditFlags.NoAlpha)) _hasUnsavedChanges = true;
 			ImGui.TextColored(new Vector4(0.7f, 1.0f, 0.7f, 1.0f), "Rendering Layers");
 			ImGui.TextWrapped("Define render order layers. Lower values render first (background), higher values render last (foreground).");
@@ -777,7 +777,7 @@ namespace Voltage.Editor.ProjectFile
 			
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("Apply settings to current session without saving");
+				ImGuiSafe.SetTooltipSafe("Apply settings to current session without saving");
 			}
 			
 			ImGui.SameLine();
@@ -904,27 +904,27 @@ namespace Voltage.Editor.ProjectFile
 			{
 				"None" => "Default. RenderTarget matches the screen size.",
 				
-				"ExactFit" => "The entire application is visible in the specified area without trying to preserve the original aspect ratio. Distortion can occur, and the application may appear stretched or compressed.",
-				
-				"NoBorder" => "The entire application fills the specified area, without distortion but possibly with some cropping, while maintaining the original aspect ratio of the application.",
-				
-				"NoBorderPixelPerfect" => "Pixel perfect version of NoBorder. Scaling is limited to integer values.",
-				
-				"ShowAll" => "The entire application is visible in the specified area without distortion while maintaining the original aspect ratio of the application. Borders can appear on two sides of the application.",
-				
-				"ShowAllPixelPerfect" => "Pixel perfect version of ShowAll. Scaling is limited to integer values.",
-				
-				"FixedHeight" => "The application takes the height of the design resolution size and modifies the width of the internal canvas so that it fits the aspect ratio of the device. No distortion will occur however you must make sure your application works on different aspect ratios.",
-				
-				"FixedHeightPixelPerfect" => "Pixel perfect version of FixedHeight. Scaling is limited to integer values.",
-				
-				"FixedWidth" => "The application takes the width of the design resolution size and modifies the height of the internal canvas so that it fits the aspect ratio of the device. No distortion will occur however you must make sure your application works on different aspect ratios.",
-				
-				"FixedWidthPixelPerfect" => "Pixel perfect version of FixedWidth. Scaling is limited to integer values.",
-				
-				"BestFit" => "The application takes the width and height that best fits the design resolution with optional cropping inside of the \"bleed area\" and possible letter/pillar boxing. Works just like ShowAll except with horizontal/vertical bleed (padding). Gives you an area much like the old TitleSafeArea. Example: if design resolution is 1348x900 and bleed is 148x140 the safe area would be 1200x760 (design resolution - bleed).",
-				
-				"SmoothPixelPerfect" => "Keeps art pixels at an integer display size and renders camera and sprite motion at display-pixel precision. Fills the viewport using the closest integer scale to the design resolution; visible scene area varies with viewport dimensions. Keep camera zoom at 1 for uniform pixels.",
+				"ExactFit" => "Stretches the game to fill the area. The aspect ratio is not kept, so it can look squashed or stretched.",
+
+				"NoBorder" => "Fills the area without distortion, keeping the aspect ratio. Edges may be cropped.",
+
+				"NoBorderPixelPerfect" => "NoBorder with whole-number scaling only.",
+
+				"ShowAll" => "Shows the whole game without distortion, keeping the aspect ratio. Borders can appear on two sides.",
+
+				"ShowAllPixelPerfect" => "ShowAll with whole-number scaling only.",
+
+				"FixedHeight" => "Keeps the design height and widens or narrows the view to match the screen's aspect ratio. No distortion, but test your game at other aspect ratios.",
+
+				"FixedHeightPixelPerfect" => "FixedHeight with whole-number scaling only.",
+
+				"FixedWidth" => "Keeps the design width and makes the view taller or shorter to match the screen's aspect ratio. No distortion, but test your game at other aspect ratios.",
+
+				"FixedWidthPixelPerfect" => "FixedWidth with whole-number scaling only.",
+
+				"BestFit" => "Like ShowAll, plus a bleed margin that may be cropped. Keep important content inside the design resolution minus the bleed.",
+
+				"SmoothPixelPerfect" => "Whole-number pixel scaling with smooth camera and sprite motion. How much of the scene is visible depends on the viewport size. Keep camera zoom at 1.",
 				_ => "Unknown resolution policy."
 			};
 		}

@@ -17,6 +17,7 @@ const sidebars = {
         'editor/windows',
         'editor/layouts',
         'editor/play-mode',
+        'editor/performance-tracking',
         'editor/scenes-and-prefabs',
         'editor/asset-browser',
         'editor/hot-reload',

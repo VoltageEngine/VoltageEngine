@@ -77,7 +77,7 @@ namespace Voltage.Editor.Hotkeys
 			ImGui.TableNextColumn();
 			ImGui.TextUnformatted(action.Label);
 			if (ImGui.IsItemHovered() && !string.IsNullOrEmpty(action.Tooltip))
-				ImGui.SetTooltip(action.Tooltip);
+				ImGuiSafe.SetTooltipSafe(action.Tooltip);
 
 			ImGui.TableNextColumn();
 			DrawBindButton(action, alternate: false);
@@ -92,7 +92,7 @@ namespace Voltage.Editor.Hotkeys
 			ImGui.EndDisabled();
 
 			if (ImGui.IsItemHovered() && !action.IsDefault)
-				ImGui.SetTooltip($"Back to {action.DefaultPrimary.ToDisplayString()}");
+				ImGuiSafe.SetTooltipSafe($"Back to {action.DefaultPrimary.ToDisplayString()}");
 		}
 
 		private static void DrawBindButton(HotkeyAction action, bool alternate)
@@ -112,7 +112,7 @@ namespace Voltage.Editor.Hotkeys
 				ImGui.PopStyleColor();
 
 			if (!capturing && ImGui.IsItemHovered())
-				ImGui.SetTooltip("Click to rebind. Right-click to clear.");
+				ImGuiSafe.SetTooltipSafe("Click to rebind. Right-click to clear.");
 
 			if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
 				action.Rebind(HotkeyBinding.None, alternate);

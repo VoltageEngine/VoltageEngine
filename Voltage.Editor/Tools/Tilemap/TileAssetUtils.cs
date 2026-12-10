@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using ImGuiNET;
+using Voltage.Editor.Utils;
 using Voltage.Editor.Assets;
 using Voltage.Editor.Windows;
 using EngineAssetReference = Voltage.Serialization.AssetReference;
@@ -87,7 +88,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip(reference.IsValid
+				ImGuiSafe.SetTooltipSafe(reference.IsValid
 					? $"{reference.AssetPath}\nRight-click to clear."
 					: "Click to pick, or drag an asset here from the Asset Browser.");
 

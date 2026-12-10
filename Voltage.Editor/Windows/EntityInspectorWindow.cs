@@ -173,7 +173,7 @@ public class EntityInspectorWindow
 				}
 
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip("Unlock the current inspector");
+					ImGuiSafe.SetTooltipSafe("Unlock the current inspector");
 			}
 			else
 			{
@@ -186,7 +186,7 @@ public class EntityInspectorWindow
 				}
 
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip("Lock the current inspector");
+					ImGuiSafe.SetTooltipSafe("Lock the current inspector");
 			}
 
 			ImGui.PopStyleColor();
@@ -399,7 +399,7 @@ public class EntityInspectorWindow
 
 					if (ImGui.IsItemHovered())
 					{
-						ImGui.SetTooltip("If FALSE, you won't be able select this \n Entity with your cursor in the game window.");
+						ImGuiSafe.SetTooltipSafe("If FALSE, you won't be able select this \n Entity with your cursor in the game window.");
 					}
 				}
 
@@ -423,7 +423,7 @@ public class EntityInspectorWindow
 						Entity.DebugRenderEnabled = debugEnabled;
 					}
 					if (ImGui.IsItemHovered())
-						ImGui.SetTooltip("Disabling this hides debug rendering for this entity and all descendants. Each child's own setting is preserved.");
+						ImGuiSafe.SetTooltipSafe("Disabling this hides debug rendering for this entity and all descendants. Each child's own setting is preserved.");
 				}
 				#endregion
 
@@ -712,7 +712,7 @@ public class EntityInspectorWindow
 
 			ImGui.TextColored(warnColor, $"Missing Component: {shortName}");
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip($"Type: {entry.ComponentTypeName ?? "-"}\nComponentId: {entry.ComponentId ?? "-"}\n\n" +
+				ImGuiSafe.SetTooltipSafe($"Type: {entry.ComponentTypeName ?? "-"}\nComponentId: {entry.ComponentId ?? "-"}\n\n" +
 					"This component's type is not loaded - it likely comes from a plugin that is not installed " +
 					"or a script that no longer compiles. Its data is preserved when saving.");
 
@@ -931,7 +931,7 @@ public class EntityInspectorWindow
 			ApplyToAll(entities, get, set, value, label);
 
 		if (tooltip != null && ImGui.IsItemHovered())
-			ImGui.SetTooltip(tooltip);
+			ImGuiSafe.SetTooltipSafe(tooltip);
 
 		MixedHint(mixed);
 	}

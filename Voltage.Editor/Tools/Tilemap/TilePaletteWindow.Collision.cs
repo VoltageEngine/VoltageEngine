@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ImGuiNET;
+using Voltage.Editor.Utils;
 using Voltage.Editor.Undo.Core;
 using Voltage.Project;
 using Num = System.Numerics;
@@ -31,7 +32,7 @@ namespace Voltage.Editor.Tools.Tilemap
 				ImGui.PopStyleColor();
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip(tooltip);
+				ImGuiSafe.SetTooltipSafe(tooltip);
 		}
 
 		/// <summary>Collision-mode panel: brush the solid mask, set the physics layers, generate/rebuild colliders.</summary>
@@ -76,7 +77,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Triggers fire overlap events but do not block movement.");
+				ImGuiSafe.SetTooltipSafe("Triggers fire overlap events but do not block movement.");
 
 			var autoBuild = map.AutoBuildColliders;
 			if (Gui.Checkbox("Build colliders on start", ref autoBuild))
@@ -97,7 +98,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Mark every painted cell as solid - one massive merged collider set for the whole layer.");
+				ImGuiSafe.SetTooltipSafe("Mark every painted cell as solid - one massive merged collider set for the whole layer.");
 
 			ImGui.SameLine();
 
@@ -109,7 +110,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Mark only cells whose tile is flagged Solid in the tileset (set the flag in the Tileset Editor).");
+				ImGuiSafe.SetTooltipSafe("Mark only cells whose tile is flagged Solid in the tileset (set the flag in the Tileset Editor).");
 
 			if (Gui.Button("Rebuild colliders"))
 				map.RebuildColliders();

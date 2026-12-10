@@ -1032,7 +1032,7 @@ public partial class ImGuiManager
 
 		if (ImGui.IsItemHovered())
 		{
-			ImGui.SetTooltip(temporary
+			ImGuiSafe.SetTooltipSafe(temporary
 				? "Background Color - temporary (this editor only, not saved to the project)"
 				: "Background Color - project (saved, used in builds)");
 		}
@@ -1098,7 +1098,7 @@ public partial class ImGuiManager
 			ImGui.OpenPopup("game-zoom-popup");
 
 		if (ImGui.IsItemHovered())
-			ImGui.SetTooltip("Editor view zoom, never saved. Click to set the game zoom the player sees.");
+			ImGuiSafe.SetTooltipSafe("Editor view zoom, never saved. Click to set the game zoom the player sees.");
 
 		if (!Gui.BeginPopup("game-zoom-popup"))
 			return;
@@ -1139,7 +1139,7 @@ public partial class ImGuiManager
 				if (Gui.SmallButton("Reset Zoom"))
 					camera.Zoom = Camera.DefaultZoom;
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip("Reset the editor view to 100%");
+					ImGuiSafe.SetTooltipSafe("Reset the editor view to 100%");
 				ImGui.Indent();
 				ImGui.TextDisabled("Mouse wheel. Editor only, never written to the scene.");
 				ImGui.Unindent();
@@ -1174,7 +1174,7 @@ public partial class ImGuiManager
 			ImGui.OpenPopup("camera-speed-popup");
 
 		if (ImGui.IsItemHovered())
-			ImGui.SetTooltip("Edit-mode camera speed. Click to change or reset it.");
+			ImGuiSafe.SetTooltipSafe("Edit-mode camera speed. Click to change or reset it.");
 
 		if (!Gui.BeginPopup("camera-speed-popup"))
 			return;
@@ -1189,7 +1189,7 @@ public partial class ImGuiManager
 		if (Gui.Button("Reset Speed"))
 			ResetDynamicCameraSpeed();
 		if (ImGui.IsItemHovered())
-			ImGui.SetTooltip($"Reset camera speed to {(int)EditModeCameraSpeed}");
+			ImGuiSafe.SetTooltipSafe($"Reset camera speed to {(int)EditModeCameraSpeed}");
 
 		ImGui.TextDisabled("Hold Shift to move twice as fast.");
 		Gui.EndPopup();
@@ -1323,11 +1323,11 @@ public partial class ImGuiManager
 			if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
 			{
 				if (isBuildInProgress)
-					ImGui.SetTooltip("A build is already in progress.");
+					ImGuiSafe.SetTooltipSafe("A build is already in progress.");
 				else if (!hasProject)
-					ImGui.SetTooltip("No active project.");
+					ImGuiSafe.SetTooltipSafe("No active project.");
 				else
-					ImGui.SetTooltip("Builds with the last selected options and launches the game executable.");
+					ImGuiSafe.SetTooltipSafe("Builds with the last selected options and launches the game executable.");
 			}
 
 			if (isBuildInProgress)
@@ -1397,7 +1397,7 @@ public partial class ImGuiManager
 			}
 
 			if (ImGui.IsItemHovered() && hasProblems)
-				ImGui.SetTooltip("Some plugins are unavailable or failed to load.");
+				ImGuiSafe.SetTooltipSafe("Some plugins are unavailable or failed to load.");
 
 			// Also the way to ask for it after pulling a branch that changed the plugin set.
 			var missing = Plugins.PluginRestorePrompt.MissingCount;
@@ -1411,7 +1411,7 @@ public partial class ImGuiManager
 
 			if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
 			{
-				ImGui.SetTooltip(missing > 0
+				ImGuiSafe.SetTooltipSafe(missing > 0
 					? $"{missing} plugin(s) this project declares are not on this machine. Fetch them from the\n" +
 					  "source the project names."
 					: "Every plugin this project declares is present.");

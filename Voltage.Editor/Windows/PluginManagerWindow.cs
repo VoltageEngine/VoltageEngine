@@ -135,7 +135,7 @@ namespace Voltage.Editor.Windows
 				_showCreatePopup = true;
 			}
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Scaffold a new plugin folder (plugin.json + starter code) and optionally add it to this project.");
+				ImGuiSafe.SetTooltipSafe("Scaffold a new plugin folder (plugin.json + starter code) and optionally add it to this project.");
 
 			ImGui.SameLine();
 			if (ImGui.GetContentRegionAvail().X < ImGui.CalcTextSize("Reload Plugins").X + ImGui.GetStyle().FramePadding.X * 2f)
@@ -152,7 +152,7 @@ namespace Voltage.Editor.Windows
 
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip(needsRestart
+				ImGuiSafe.SetTooltipSafe(needsRestart
 					? "A plugin is running code from an earlier load and needs a restart to take effect.\n\n" +
 					  "Restarts the editor on the same project. You will be asked to confirm, and to save\n" +
 					  "the scene first if it has unsaved changes."
@@ -212,7 +212,7 @@ namespace Voltage.Editor.Windows
 					if (plugin.Manifest != null)
 					{
 						if (!string.IsNullOrWhiteSpace(plugin.Manifest.Author) && ImGui.IsItemHovered())
-							ImGui.SetTooltip($"by {plugin.Manifest.Author}");
+							ImGuiSafe.SetTooltipSafe($"by {plugin.Manifest.Author}");
 						ImGui.SameLine();
 						ImGui.TextColored(ColorMuted, $"({plugin.Id})");
 					}
@@ -227,7 +227,7 @@ namespace Voltage.Editor.Windows
 
 						if (ImGui.IsItemHovered())
 						{
-							ImGui.SetTooltip(plugin.IsLocalOnly
+							ImGuiSafe.SetTooltipSafe(plugin.IsLocalOnly
 								? $"Only on this machine:\n{localPath}\n\n" +
 								  "Nothing in plugins.json names this plugin, so no teammate can restore it - the " +
 								  "path is kept out of git precisely because it would only break for them.\n\n" +
@@ -250,7 +250,7 @@ namespace Voltage.Editor.Windows
 					{
 						ImGui.TextWrapped(description);
 						if (ImGui.IsItemHovered())
-							ImGui.SetTooltip(description);
+							ImGuiSafe.SetTooltipSafe(description);
 					}
 
 					ImGui.TableNextColumn();
@@ -262,7 +262,7 @@ namespace Voltage.Editor.Windows
 						ImGui.SameLine();
 						ImGui.TextColored(ColorWarn, "-> " + newer.VersionLabel);
 						if (ImGui.IsItemHovered())
-							ImGui.SetTooltip($"{newer.RegistryName ?? "The registry"} lists {newer.VersionLabel}. Press Update to fetch it.");
+							ImGuiSafe.SetTooltipSafe($"{newer.RegistryName ?? "The registry"} lists {newer.VersionLabel}. Press Update to fetch it.");
 					}
 
 					ImGui.TableNextColumn();
@@ -358,7 +358,7 @@ namespace Voltage.Editor.Windows
 				ImGui.SameLine();
 				ImGui.TextColored(ColorMuted, listing.VersionLabel);
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip(VersionTooltip(listing));
+					ImGuiSafe.SetTooltipSafe(VersionTooltip(listing));
 
 				ImGui.Indent();
 
@@ -387,7 +387,7 @@ namespace Voltage.Editor.Windows
 					}
 
 					if (ImGui.IsItemHovered())
-						ImGui.SetTooltip(VersionTooltip(listing));
+						ImGuiSafe.SetTooltipSafe(VersionTooltip(listing));
 
 					if (installBusy)
 						ImGui.EndDisabled();
@@ -560,7 +560,7 @@ private void DrawAddPluginSection()
 
 						if (ImGui.IsItemHovered())
 						{
-							ImGui.SetTooltip(isCheckout
+							ImGuiSafe.SetTooltipSafe(isCheckout
 								? "This folder has a project that can package it, so your edits are yours to keep:\n" +
 								  "the editor builds it from source when the editor itself is built and again when\n" +
 								  "this project opens, and loads the result straight out of the folder."
@@ -583,7 +583,7 @@ private void DrawAddPluginSection()
 					ImGui.SetNextItemWidth(220);
 					Gui.InputText("Ref (tag/branch/commit)", ref _addGitRef, 256);
 					if (ImGui.IsItemHovered())
-						ImGui.SetTooltip("Pinned to a commit SHA in plugins.lock.json. Private repos use your local git credentials.");
+						ImGuiSafe.SetTooltipSafe("Pinned to a commit SHA in plugins.lock.json. Private repos use your local git credentials.");
 					if (!string.IsNullOrWhiteSpace(_addGitUrl) && !string.IsNullOrWhiteSpace(_addGitRef))
 						entry = new ProjectPluginEntry { Source = new PluginSourceSpec { Git = _addGitUrl.Trim(), Ref = _addGitRef.Trim() } };
 					break;
@@ -625,7 +625,7 @@ private void DrawAddPluginSection()
 
 			if (!canAdd && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
 			{
-				ImGui.SetTooltip(_addSourceType switch
+				ImGuiSafe.SetTooltipSafe(_addSourceType switch
 				{
 					0 => "Choose the plugin's folder first - the one containing plugin.json.",
 					1 => "Enter both a git URL and a ref (tag, branch or commit).",
@@ -697,7 +697,7 @@ private void DrawAddPluginSection()
 			if (Gui.InputText("##id", ref _newId, 128))
 				_newIdEdited = true;
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("A unique, permanent id in reverse-domain style (e.g. com.you.myplugin). Don't change it later - saved scenes rely on it.");
+				ImGuiSafe.SetTooltipSafe("A unique, permanent id in reverse-domain style (e.g. com.you.myplugin). Don't change it later - saved scenes rely on it.");
 
 			ImGui.TextUnformatted("Description");
 			ImGui.SetNextItemWidth(-1);
@@ -725,7 +725,7 @@ private void DrawAddPluginSection()
 			if (Gui.Button("Browse", new Num.Vector2(browseWidth, 0)))
 				_createLocationBrowser.Open("Select where to create the plugin", _newLocation, this);
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("The new plugin folder is created inside this location.");
+				ImGuiSafe.SetTooltipSafe("The new plugin folder is created inside this location.");
 
 			// Auto-add only works for a gameplay-only plugin: an editor plugin's DLL doesn't exist until
 			// you build it, so its manifest can't be validated/added yet.
@@ -736,7 +736,7 @@ private void DrawAddPluginSection()
 			if (!canAutoAdd)
 				ImGui.EndDisabled();
 			if (_newEditor && ImGui.IsItemHovered())
-				ImGui.SetTooltip("Editor plugins must be built first, then added manually - see the generated README.");
+				ImGuiSafe.SetTooltipSafe("Editor plugins must be built first, then added manually - see the generated README.");
 
 			if (!string.IsNullOrEmpty(_createStatusMessage))
 			{
@@ -888,7 +888,7 @@ private void DrawAddPluginSection()
 				_publishInputsDirty = true;
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("The commit's first line - what GitHub shows as its title.");
+				ImGuiSafe.SetTooltipSafe("The commit's first line - what GitHub shows as its title.");
 
 			ImGui.TextUnformatted("What changed");
 			ImGui.SameLine(110);
@@ -902,7 +902,7 @@ private void DrawAddPluginSection()
 
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip(
+				ImGuiSafe.SetTooltipSafe(
 					"What was added or changed, in your own words. It becomes the body of the commit and of the\n" +
 					"tag, so GitHub shows it under the commit title and uses it for the release notes.\n\n" +
 					"Optional, and free text - blank lines and bullet lists survive as typed.");
@@ -912,7 +912,7 @@ private void DrawAddPluginSection()
 				_publishInputsDirty = true;
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip(
+				ImGuiSafe.SetTooltipSafe(
 					"ON  - the full release: CI builds it and it becomes public. This is the point of no return;\n" +
 					"        a published version is permanent because installs pin it by URL.\n\n" +
 					"OFF - commits and tags locally only. Nothing leaves your machine until you push.");
@@ -967,7 +967,7 @@ private void DrawAddPluginSection()
 
 					if (ImGui.IsItemHovered())
 					{
-						ImGui.SetTooltip(
+						ImGuiSafe.SetTooltipSafe(
 							$"Writes this plugin into plugins.json as {gitUrl} @ {plan.Tag}, so opening the\n" +
 							"project prompts your teammates to fetch it. Your own copy keeps resolving from\n" +
 							"your folder - you do not get swapped onto the published build mid-session.");
@@ -1153,7 +1153,7 @@ private void DrawAddPluginSection()
 
 				if (ImGui.IsItemHovered())
 				{
-					ImGui.SetTooltip(
+					ImGuiSafe.SetTooltipSafe(
 						"Copies this plugin into the repository at Plugins/<id>/ and declares it from there.\n" +
 						"Commit that folder and your teammates have it - no publishing needed.\n\n" +
 						"For a plugin you do intend to publish, publish it instead: the repository stays the\n" +
@@ -1187,7 +1187,7 @@ private void DrawAddPluginSection()
 
 				if (ImGui.IsItemHovered())
 				{
-					ImGui.SetTooltip(newer != null
+					ImGuiSafe.SetTooltipSafe(newer != null
 						? $"Re-points this plugin at {newer.VersionLabel} in {newer.RegistryName ?? "the registry"}, fetches it, and re-pins plugins.lock.json."
 						: "Re-resolves the source (latest ref/zip/folder content) and re-pins plugins.lock.json.\n\n" +
 						  "A source pinned to a fixed tag or a versioned zip has nothing newer to give, so this\n" +
@@ -1259,7 +1259,7 @@ private void DrawAddPluginSection()
 				if (publishRunning)
 					ImGui.EndDisabled();
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip("Bump plugin.json, commit, tag, and push - the whole release sequence, with every command shown before it runs.");
+					ImGuiSafe.SetTooltipSafe("Bump plugin.json, commit, tag, and push - the whole release sequence, with every command shown before it runs.");
 				ImGui.Unindent();
 
 				if (expanded)
@@ -1584,7 +1584,7 @@ private void DrawAddPluginSection()
 			}
 
 			if (plugin.Error != null && ImGui.IsItemHovered())
-				ImGui.SetTooltip(plugin.Error);
+				ImGuiSafe.SetTooltipSafe(plugin.Error);
 		}
 	}
 }

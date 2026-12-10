@@ -35,7 +35,7 @@ The menu bar holds **File**, **Project**, **View**, **Profiler**, **Scripting**,
 | **Build Game** | Build > Build Game | Standalone builds and the scene list. See [Build Game](game-build.md). |
 | **Asset Build** | Build > Asset Build | MGCB compilation of Content. See [Asset Build](asset-build.md). |
 | **Plugin Manager** | Plugins > Plugin Manager | Project plugins. See [Plugin Manager](plugin-windows.md). |
-| **Audio Profiler**, **Performance Profiler** | Profiler | Live audio and runtime performance data. |
+| **Audio Profiler**, **Performance Profiler** | Profiler | Live audio and runtime performance data. See [Performance Tracking](performance-tracking.md). |
 | **Sprite Atlas Editor** | File > Open Sprite Atlas Editor | Edits sprite atlases. |
 
 View > Window also has **Preserve Game Window Aspect Ratio**. The Help menu holds the ImGui demo window and style editor.

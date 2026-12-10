@@ -141,7 +141,7 @@ namespace Voltage.Editor.ProjectFile
 			
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("Name of your game project");
+				ImGuiSafe.SetTooltipSafe("Name of your game project");
 			}
 			
 			// Display error message under the input field if there's an error
@@ -167,7 +167,7 @@ namespace Voltage.Editor.ProjectFile
 			
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("Directory where the project will be created");
+				ImGuiSafe.SetTooltipSafe("Directory where the project will be created");
 			}
 			
 			// Show the full project path that will be created

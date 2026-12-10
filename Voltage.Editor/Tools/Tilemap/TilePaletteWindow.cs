@@ -318,7 +318,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Creates an entity with a TilemapRenderer using the selected tileset.");
+				ImGuiSafe.SetTooltipSafe("Creates an entity with a TilemapRenderer using the selected tileset.");
 
 			if (tool.Target != null)
 			{
@@ -349,7 +349,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			ImGui.EndDisabled();
 
 			if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-				ImGui.SetTooltip("Clear the search.");
+				ImGuiSafe.SetTooltipSafe("Clear the search.");
 
 			if (!filtering)
 				return;
@@ -495,7 +495,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Debug rendering for every tilemap layer at once - collider outlines and gizmos.");
+				ImGuiSafe.SetTooltipSafe("Debug rendering for every tilemap layer at once - collider outlines and gizmos.");
 
 			if (!allOn && on > 0)
 			{
@@ -574,7 +574,7 @@ namespace Voltage.Editor.Tools.Tilemap
 
 			if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
 			{
-				ImGui.SetTooltip(canSync
+				ImGuiSafe.SetTooltipSafe(canSync
 					? "Re-reads this tileset's source image from disk. Use after editing it externally."
 					: "Assign a tileset first.");
 			}
@@ -717,7 +717,7 @@ namespace Voltage.Editor.Tools.Tilemap
 						SetDebugRender(map, debug);
 
 					if (ImGui.IsItemHovered())
-						ImGui.SetTooltip("Debug rendering for this layer only - collider outlines and gizmos.");
+						ImGuiSafe.SetTooltipSafe("Debug rendering for this layer only - collider outlines and gizmos.");
 
 					ImGui.TableSetColumnIndex(4);
 
@@ -731,7 +731,7 @@ namespace Voltage.Editor.Tools.Tilemap
 
 					if (ImGui.IsItemHovered())
 					{
-						ImGui.SetTooltip(
+						ImGuiSafe.SetTooltipSafe(
 							"A higher render layer draws in front.\n" +
 							"This is the same layer space sprites and other renderables use, so it is how you put a\n" +
 							"tilemap in front of or behind them.");
@@ -745,7 +745,7 @@ namespace Voltage.Editor.Tools.Tilemap
 
 					if (ImGui.IsItemHovered())
 					{
-						ImGui.SetTooltip(
+						ImGuiSafe.SetTooltipSafe(
 							"Tie-breaker within one render layer: 0 = front, 1 = back.\n" +
 							"Reordering sets this for you when two layers share a render layer.");
 					}
@@ -943,7 +943,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			_moveToOrder = Math.Clamp(_moveToOrder, 1, Math.Max(1, maps.Count));
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip($"1 draws in front, {lastStart} is as far back as this block still fits.");
+				ImGuiSafe.SetTooltipSafe($"1 draws in front, {lastStart} is as far back as this block still fits.");
 
 			var confirm = Gui.Button("Move", new Num.Vector2(90f, 0)) || entered;
 
@@ -951,7 +951,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			{
 				var start = Math.Clamp(_moveToOrder, 1, lastStart);
 
-				ImGui.SetTooltip(count == 1
+				ImGuiSafe.SetTooltipSafe(count == 1
 					? $"Moves this layer to order {start}."
 					: $"The front-most picked layer takes order {start} and the rest follow directly underneath it\n" +
 					  $"in the order they are in now, so the pick ends up as orders {start}-{start + count - 1}.\n" +
@@ -1172,7 +1172,7 @@ namespace Voltage.Editor.Tools.Tilemap
 
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip(
+				ImGuiSafe.SetTooltipSafe(
 					"Off (default): dragging steps the stamp by its own size, so tiles are laid AROUND each\n" +
 					"other, edge to edge.\n\n" +
 					"On: dragging follows the cursor cell by cell, so tiles are laid ON TOP of each other and\n" +
@@ -1206,7 +1206,7 @@ namespace Voltage.Editor.Tools.Tilemap
 				tool.RotateSelection(-1);
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip($"Rotate the selected tiles 90 degrees left ({EditorHotkeys.Hint(EditorHotkeys.TileRotateLeft)})");
+				ImGuiSafe.SetTooltipSafe($"Rotate the selected tiles 90 degrees left ({EditorHotkeys.Hint(EditorHotkeys.TileRotateLeft)})");
 
 			SameLineIfFits("Rot +");
 
@@ -1214,7 +1214,7 @@ namespace Voltage.Editor.Tools.Tilemap
 				tool.RotateSelection(1);
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip($"Rotate the selected tiles 90 degrees right ({EditorHotkeys.Hint(EditorHotkeys.TileRotateRight)})");
+				ImGuiSafe.SetTooltipSafe($"Rotate the selected tiles 90 degrees right ({EditorHotkeys.Hint(EditorHotkeys.TileRotateRight)})");
 
 			SameLineIfFits("Delete");
 
@@ -1222,7 +1222,7 @@ namespace Voltage.Editor.Tools.Tilemap
 				tool.DeleteSelection();
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Clear the selected tiles and their collision (Delete or Backspace).");
+				ImGuiSafe.SetTooltipSafe("Clear the selected tiles and their collision (Delete or Backspace).");
 
 			SameLineIfFits("Deselect");
 
@@ -1333,7 +1333,7 @@ namespace Voltage.Editor.Tools.Tilemap
 				tool.ActiveTerrain = current == 0 ? -1 : terrains[current - 1].Id;
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Paint a terrain; the right edge/corner tile is chosen automatically from neighbours.\nDefine terrains and per-tile masks in the Tileset Editor.");
+				ImGuiSafe.SetTooltipSafe("Paint a terrain; the right edge/corner tile is chosen automatically from neighbours.\nDefine terrains and per-tile masks in the Tileset Editor.");
 		}
 
 		/// <summary>Orientation applied to newly painted tiles. Q/E rotate, Z/X flip.</summary>
@@ -1343,21 +1343,21 @@ namespace Voltage.Editor.Tools.Tilemap
 			SameLineIfFits("Rot -");
 
 			if (Gui.SmallButton("Rot -##orient")) tool.RotateBrush(-1);
-			if (ImGui.IsItemHovered()) ImGui.SetTooltip("Rotate 90 degrees left (Q, palette focused)");
+			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Rotate 90 degrees left (Q, palette focused)");
 			SameLineIfFits("Rot +");
 
 			if (Gui.SmallButton("Rot +##orient")) tool.RotateBrush(1);
-			if (ImGui.IsItemHovered()) ImGui.SetTooltip("Rotate 90 degrees right (E, palette focused)");
+			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Rotate 90 degrees right (E, palette focused)");
 			SameLineIfFits("Flip X");
 
 			var flipX = tool.OrientationFlipX;
 			if (ToggleSmall("Flip X##orient", flipX)) tool.ToggleFlipX();
-			if (ImGui.IsItemHovered()) ImGui.SetTooltip("Flip horizontally (Z, palette focused)");
+			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Flip horizontally (Z, palette focused)");
 			SameLineIfFits("Flip Y");
 
 			var flipY = tool.OrientationFlipY;
 			if (ToggleSmall("Flip Y##orient", flipY)) tool.ToggleFlipY();
-			if (ImGui.IsItemHovered()) ImGui.SetTooltip("Flip vertically (X, palette focused)");
+			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Flip vertically (X, palette focused)");
 			SameLineIfFits("Reset");
 
 			ImGui.BeginDisabled(tool.CurrentOrientation == 0);
@@ -1405,7 +1405,7 @@ namespace Voltage.Editor.Tools.Tilemap
 				ImGui.PopStyleColor();
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip(tooltip);
+				ImGuiSafe.SetTooltipSafe(tooltip);
 		}
 
 		private static void SameLineIfFits(string label)
@@ -1424,7 +1424,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			Gui.Checkbox("Always", ref tool.AlwaysShowGrid);
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Keep drawing the grid even when the tile cursor is not active.");
+				ImGuiSafe.SetTooltipSafe("Keep drawing the grid even when the tile cursor is not active.");
 
 			var color = new Num.Vector4(
 				tool.GridColor.R / 255f, tool.GridColor.G / 255f,
@@ -1440,7 +1440,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			Gui.SliderFloat("Grid thickness", ref tool.GridThickness, 0.25f, 4f, "%.2f px");
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Line width in screen pixels - stays constant as you zoom.");
+				ImGuiSafe.SetTooltipSafe("Line width in screen pixels - stays constant as you zoom.");
 
 			ImGui.SetNextItemWidth(140f);
 			Gui.SliderFloat("Cursor thickness", ref tool.HighlightThickness, 0.5f, 6f, "%.2f px");
@@ -1503,7 +1503,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Zoom the whole tileset to fit the panel.");
+				ImGuiSafe.SetTooltipSafe("Zoom the whole tileset to fit the panel.");
 
 			ImGui.SameLine();
 			if (Gui.Button("1:1"))

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using ImGuiNET;
+using Voltage.Editor.Utils;
 using Microsoft.Xna.Framework.Graphics;
 using Voltage.Editor.DebugUtils;
 using Voltage.Editor.ImGuiCore;
@@ -144,7 +145,7 @@ namespace Voltage.Editor.FilePickers
 
 			Gui.Checkbox("Create as animated tile", ref _animate);
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Packs a frame range into an animated tile instead of flattening one frame.");
+				ImGuiSafe.SetTooltipSafe("Packs a frame range into an animated tile instead of flattening one frame.");
 
 			if (_animate)
 				DrawAnimationRange();
@@ -286,7 +287,7 @@ namespace Voltage.Editor.FilePickers
 
 				if (ImGui.IsItemHovered())
 				{
-					ImGui.SetTooltip(
+					ImGuiSafe.SetTooltipSafe(
 						"On: the layers you UNTICK are remembered as the ones to leave out, so any layer added to\n" +
 						"the file after today is composited automatically and Sync Changes always picks it up.\n\n" +
 						"Off: the layers you TICK are remembered as the whole list. It is a snapshot of the file as\n" +

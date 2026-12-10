@@ -158,7 +158,7 @@ public partial class ImGuiManager
 			}
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("Automatically compile scripts when they are modified");
+				ImGuiSafe.SetTooltipSafe("Automatically compile scripts when they are modified");
 			}
 
 			bool autoReloadScene = _scriptManager.AutoReloadSceneOnChange;
@@ -168,7 +168,7 @@ public partial class ImGuiManager
 			}
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("Automatically reload the scene after successful compilation (only in Edit Mode)");
+				ImGuiSafe.SetTooltipSafe("Automatically reload the scene after successful compilation (only in Edit Mode)");
 			}
 
 			VoltageEditorUtils.MediumVerticalSpace();
@@ -182,7 +182,7 @@ public partial class ImGuiManager
 			}
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("Compile scripts without reloading the scene");
+				ImGuiSafe.SetTooltipSafe("Compile scripts without reloading the scene");
 			}
 			
 			EditorLayout.SameLine(EditorLayout.ButtonWidth("Compile & Reload"));
@@ -193,7 +193,7 @@ public partial class ImGuiManager
 			}
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("Compile scripts and reload the scene");
+				ImGuiSafe.SetTooltipSafe("Compile scripts and reload the scene");
 			}
 			
 			EditorLayout.SameLine(EditorLayout.ButtonWidth("Reload Scene"));
@@ -204,7 +204,7 @@ public partial class ImGuiManager
 			}
 			if (ImGui.IsItemHovered())
 			{
-				ImGui.SetTooltip("Reload the scene without recompiling");
+				ImGuiSafe.SetTooltipSafe("Reload the scene without recompiling");
 			}
 
 			VoltageEditorUtils.SmallVerticalSpace();

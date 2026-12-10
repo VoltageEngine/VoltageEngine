@@ -105,7 +105,7 @@ namespace Voltage.Editor.Utils
 			{
 				var toggled = Gui.Checkbox(string.IsNullOrEmpty(label) ? $"##{id}" : $"{label}##{id}", ref visible);
 				if (tooltip != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-					ImGui.SetTooltip(tooltip);
+					ImGuiSafe.SetTooltipSafe(tooltip);
 
 				return toggled;
 			}
@@ -128,7 +128,7 @@ namespace Voltage.Editor.Utils
 			ImGui.PopStyleColor();
 
 			if (tooltip != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-				ImGui.SetTooltip(tooltip);
+				ImGuiSafe.SetTooltipSafe(tooltip);
 
 			if (clicked)
 				visible = !visible;

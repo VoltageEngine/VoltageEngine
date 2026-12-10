@@ -124,7 +124,7 @@ namespace Voltage.Editor.Tools.Tilemap
 					_tilesetBrowser.Open("Open a tileset", SaveFolder, this);
 
 				if (ImGui.IsItemHovered())
-					ImGui.SetTooltip("Open an existing .vtileset file.");
+					ImGuiSafe.SetTooltipSafe("Open an existing .vtileset file.");
 
 				ImGui.SameLine();
 				ImGui.TextDisabled("or open a .vtileset from the Asset Browser.");
@@ -164,7 +164,7 @@ namespace Voltage.Editor.Tools.Tilemap
 
 			if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
 			{
-				ImGui.SetTooltip(canSync
+				ImGuiSafe.SetTooltipSafe(canSync
 					? "Re-reads the source image from disk. Use after editing it externally."
 					: "Set a source image first.");
 			}
@@ -189,14 +189,14 @@ namespace Voltage.Editor.Tools.Tilemap
 			Gui.InputText("##savefolder", ref folder, 512, ImGuiInputTextFlags.ReadOnly);
 
 			if (ImGui.IsItemHovered() && !string.IsNullOrEmpty(folder))
-				ImGui.SetTooltip(folder);
+				ImGuiSafe.SetTooltipSafe(folder);
 
 			ImGui.SameLine();
 			if (Gui.Button("Browse...##savefolder", new Num.Vector2(ButtonWidth, 0)))
 				_folderBrowser.Open("Select the folder to save the tileset in", SaveFolder, this);
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Remembered for the next tileset you create.");
+				ImGuiSafe.SetTooltipSafe("Remembered for the next tileset you create.");
 		}
 
 		private void DrawSettings()
@@ -283,7 +283,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			Gui.InputText($"##slot{label}", ref display, 256, ImGuiInputTextFlags.ReadOnly);
 
 			if (ImGui.IsItemHovered() && reference.IsValid)
-				ImGui.SetTooltip(reference.AssetPath ?? display);
+				ImGuiSafe.SetTooltipSafe(reference.AssetPath ?? display);
 
 			ImGui.SameLine();
 			if (Gui.Button($"Browse...##{label}", new Num.Vector2(ButtonWidth, 0)))
@@ -547,7 +547,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Zoom the whole tileset to fit the panel.");
+				ImGuiSafe.SetTooltipSafe("Zoom the whole tileset to fit the panel.");
 
 			ImGui.SameLine();
 			if (Gui.Button("1:1"))
@@ -571,7 +571,7 @@ namespace Voltage.Editor.Tools.Tilemap
 
 			Gui.Checkbox("Edit solid tiles", ref _solidEditMode);
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Click tiles to flag them Solid (or hold Ctrl). 'Solid from flagged tiles' in the Tile Palette reads this.");
+				ImGuiSafe.SetTooltipSafe("Click tiles to flag them Solid (or hold Ctrl). 'Solid from flagged tiles' in the Tile Palette reads this.");
 
 			ImGui.SameLine();
 			ImGui.TextDisabled("| Click a tile to edit its collision shape, terrain and animation.");
@@ -742,7 +742,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("How a solid cell of this tile collides. Slopes/circle/custom emit their own collider; boxes greedy-merge.");
+				ImGuiSafe.SetTooltipSafe("How a solid cell of this tile collides. Slopes/circle/custom emit their own collider; boxes greedy-merge.");
 
 			if (info.CollisionShape == Voltage.Tilesets.TileCollisionShape.Custom)
 				DrawCustomColliderPicker(info);
@@ -755,7 +755,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			}
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Blocks only from above; passed through from below/sides. Behaviour is new - verify in play.");
+				ImGuiSafe.SetTooltipSafe("Blocks only from above; passed through from below/sides. Behaviour is new - verify in play.");
 		}
 
 		/// <summary>Picks / creates / edits the named custom collider a Custom-shaped tile uses (shared across the tileset).</summary>
@@ -783,7 +783,7 @@ namespace Voltage.Editor.Tools.Tilemap
 				OpenColliderEditor(info, null);
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("Draw a new custom collision polygon on this tile. It is saved on the tileset and reusable by other tiles.");
+				ImGuiSafe.SetTooltipSafe("Draw a new custom collision polygon on this tile. It is saved on the tileset and reusable by other tiles.");
 
 			var canEdit = _asset.GetCustomCollider(info.CustomColliderName) != null;
 			ImGui.SameLine();
@@ -867,7 +867,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			Gui.Checkbox("Pick frames by clicking", ref _appendFramesOnClick);
 
 			if (ImGui.IsItemHovered())
-				ImGui.SetTooltip("While on, clicking a tile in the preview appends it as the next frame.");
+				ImGuiSafe.SetTooltipSafe("While on, clicking a tile in the preview appends it as the next frame.");
 		}
 
 		/// <summary>A live swatch cycling through the animation frames at the configured rate.</summary>

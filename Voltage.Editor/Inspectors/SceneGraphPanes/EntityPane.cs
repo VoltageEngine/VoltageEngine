@@ -157,7 +157,7 @@ public class EntityPane
 		ImGui.EndDisabled();
 
 		if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-			ImGui.SetTooltip("Clear the search.");
+			ImGuiSafe.SetTooltipSafe("Clear the search.");
 
 		if (IsFiltering)
 			ImGuiSafe.TextDisabledSafe($"{_rows.Count} row(s) match \"{_entitySearch.Trim()}\"");
@@ -260,7 +260,7 @@ public class EntityPane
 		// Unparent
 		Gui.InvisibleButton("##drop_root", new System.Numerics.Vector2(-1, 1));
 		if (ImGui.IsItemHovered())
-			ImGui.SetTooltip("Drop here to unparent");
+			ImGuiSafe.SetTooltipSafe("Drop here to unparent");
 
 		if (ImGui.BeginDragDropTarget())
 		{
@@ -307,7 +307,7 @@ public class EntityPane
 			ImGui.EndDisabled();
 
 			if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-				ImGui.SetTooltip("Pastes into the current scene - copy in one scene, switch, then paste here.");
+				ImGuiSafe.SetTooltipSafe("Pastes into the current scene - copy in one scene, switch, then paste here.");
 
 			Gui.EndPopup();
 		}
@@ -860,7 +860,7 @@ public class EntityPane
             ImGui.EndDisabled();
 
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                ImGui.SetTooltip("Pastes into the current scene - copy in one scene, switch, then paste here.");
+                ImGuiSafe.SetTooltipSafe("Pastes into the current scene - copy in one scene, switch, then paste here.");
 
             ImGui.Separator();
 

@@ -495,7 +495,7 @@ public class AssetBrowserWindow : IDisposable
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Rescan all project folders and rebuild the asset index.");
+            ImGuiSafe.SetTooltipSafe("Rescan all project folders and rebuild the asset index.");
         if (sameRow || available >= refreshWidth + zoomWidth + gap) ImGui.SameLine();
         var zoom = Math.Clamp(_zoom.Value, 0, 200);
         var sliderWidth = Math.Max(1, Math.Min(zoomWidth, ImGui.GetContentRegionAvail().X));
@@ -503,7 +503,7 @@ public class AssetBrowserWindow : IDisposable
         if (separateLabel) ImGui.TextWrapped("Zoom Level");
         ImGui.SetNextItemWidth(sliderWidth);
         if (Gui.CaptionSliderInt("Zoom Level", ref zoom, 0, 200, separateLabel ? "%d%%" : "Zoom Level: %d%%")) _zoom.Value = zoom;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("0%: compact list. 200%: largest thumbnails. Ctrl/Cmd + scroll to zoom.");
+        if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("0%: compact list. 200%: largest thumbnails. Ctrl/Cmd + scroll to zoom.");
     }
 
     private void DrawTree()
@@ -512,7 +512,7 @@ public class AssetBrowserWindow : IDisposable
         if (projectRoot == null) return;
         Gui.Selectable("Project root", false);
         AcceptMoveDrop(projectRoot);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Drop here to move beside Content and Data.");
+        if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Drop here to move beside Content and Data.");
         foreach (var root in _db.RootNodes.OrderBy(n => n.Label, StringComparer.OrdinalIgnoreCase))
         {
             // Skip a root nested inside another root (e.g. Data/Scenes shows under Data) — drawing it
@@ -891,7 +891,7 @@ public class AssetBrowserWindow : IDisposable
             ImGui.EndDisabled();
 
             if (!canWrap && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                ImGui.SetTooltip("The selected files must all be files in the same folder, so the new folder has one place to go.");
+                ImGuiSafe.SetTooltipSafe("The selected files must all be files in the same folder, so the new folder has one place to go.");
 
             ImGui.BeginDisabled(many);
             if (Gui.MenuItem("Rename"))
@@ -899,7 +899,7 @@ public class AssetBrowserWindow : IDisposable
             ImGui.EndDisabled();
 
             if (many && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                ImGui.SetTooltip("Rename works on a single asset.");
+                ImGuiSafe.SetTooltipSafe("Rename works on a single asset.");
 
             ImGui.BeginDisabled(many);
             if (Gui.MenuItem("Create Shortcut"))
