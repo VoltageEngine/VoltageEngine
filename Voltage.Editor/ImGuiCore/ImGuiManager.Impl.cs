@@ -546,6 +546,11 @@ public partial class ImGuiManager : GlobalManager, IFinalRenderDelegate, IDispos
 		// Before the frame is begun: a load drives frames of its own to stay responsive.
 		ProcessPendingProjectLoad();
 
+		// Each setter writes only when the value changed, from the palette or a hotkey.
+		_tileStackWhileDragging.Value = TilePaintTool.StackWhileDragging;
+		_tileFreePlacement.Value = TilePaintTool.FreePlacement;
+		_tileFreeSnap.Value = TilePaintTool.FreeSnap;
+
 		// we have to do our layout in update so that if the game window is not focused or being displayed we can wipe
 		// the Input, essentially letting ImGui consume it
 		Gateway.UiRegistry.BeginFrame();

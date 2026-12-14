@@ -54,6 +54,8 @@ namespace Voltage.Editor.Hotkeys
 		public const string TileRotateRight = "TilePalette.RotateRight";
 		public const string TileFlipX = "TilePalette.FlipX";
 		public const string TileFlipY = "TilePalette.FlipY";
+		public const string TileFreePlacement = "TilePalette.FreePlacement";
+		public const string TileStackWhileDragging = "TilePalette.StackWhileDragging";
 
 		private static readonly List<HotkeyAction> _actions = new();
 		private static readonly Dictionary<string, HotkeyAction> _byId = new(StringComparer.Ordinal);
@@ -123,6 +125,12 @@ namespace Voltage.Editor.Hotkeys
 				new HotkeyBinding(ImGuiKey.Z));
 			Register(TileFlipY, CategoryTilePalette, "Flip Brush Y", "Mirror the tile stamp vertically.",
 				new HotkeyBinding(ImGuiKey.X));
+			Register(TileFreePlacement, CategoryTilePalette, "Free Placement",
+				"Place, erase, pick and select tiles at pixel positions instead of grid cells.",
+				new HotkeyBinding(ImGuiKey.F));
+			Register(TileStackWhileDragging, CategoryTilePalette, "Stack While Dragging",
+				"Let a brush drag overlap stamps instead of stepping by the stamp size.",
+				new HotkeyBinding(ImGuiKey.G));
 		}
 
 		private static void Register(string id, string category, string label, string tooltip,

@@ -43,3 +43,7 @@ When the layer's **Build colliders on start** is on, its colliders are rebuilt a
 - Each move, rotation or deletion is one scene undo step (Ctrl/Cmd+Z and Ctrl/Cmd+Y by default). Undoing or redoing a move or rotation also restores the selection, as long as the same layer is active.
 
 A selection never creates colliders. Save the scene to keep the changes.
+
+## Free tiles
+
+With **Free placement** on, Scene Select works on free tiles instead of cells; see [Free placement](tile-palette.md#free-placement). Moves step by the palette's snap, overlaps are allowed, and rotation turns the tiles about the centre of their bounds. Undo restores the selection as for cells. Removing free tiles in any other way, including undoing a placement, clears it.

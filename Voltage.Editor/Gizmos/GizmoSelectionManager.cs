@@ -117,6 +117,11 @@ namespace Voltage.Editor.Gizmos
 			if (Core.IsEditMode && _imGuiManager.IsTilePaletteFocused)
 				tilePaintTool.UpdateOrientationHotkeys();
 
+			// Free placement and stacking toggle from the palette or while painting in the game view.
+			if (Core.IsEditMode && (_imGuiManager.IsTilePaletteFocused ||
+				(SelectionMode == CursorSelectionMode.TilePaint && _imGuiManager.IsGameWindowFocused)))
+				tilePaintTool.UpdateModeHotkeys();
+
 			// Delete works wherever the tile cursor is active, not only with the palette focused.
 			if (Core.IsEditMode && SelectionMode == CursorSelectionMode.TilePaint)
 				tilePaintTool.UpdateSelectionHotkeys();

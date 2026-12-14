@@ -49,6 +49,8 @@ namespace Voltage.Editor.Tools.Tilemap
 			ImGui.TextColored(new Num.Vector4(1f, 0.55f, 0.4f, 1f),
 				$"Painting collision on '{map.Entity.Name}'.");
 			ImGui.TextDisabled($"{map.CollisionCellCount} solid cells -> {map.GetCollisionRects().Count} colliders.");
+			if (map.FreeTileCount > 0)
+				ImGui.TextDisabled($"{map.SolidFreeTileCount} of {map.FreeTileCount} free tiles solid -> {map.GetFreeTileShapes().Count} colliders.");
 
 			ImGui.Spacing();
 

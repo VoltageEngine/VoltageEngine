@@ -65,7 +65,20 @@ namespace Voltage.Editor.Tools.Tilemap
 		public Color CollisionColor = new(1f, 0.3f, 0.3f, 0.35f);
 
 		/// <summary>On: a drag lets stamps overlap. Off: a drag steps by the stamp size. A single click is always free-form.</summary>
-		public bool StackWhileDragging;
+		public bool StackWhileDragging
+		{
+			get => _stackWhileDragging;
+			set
+			{
+				if (_stackWhileDragging == value)
+					return;
+
+				CommitPendingStroke();
+				_stackWhileDragging = value;
+			}
+		}
+
+		private bool _stackWhileDragging;
 
 		public bool ShowGrid = true;
 		public bool AlwaysShowGrid;
@@ -239,18 +252,20 @@ namespace Voltage.Editor.Tools.Tilemap
 				return;
 
 			// With a live tile selection the rotate keys turn the placed block instead of the brush.
-			var rotatesSelection = Tool == TileTool.Select && HasTileSelection;
+			var rotatesSelection = Tool == TileTool.Select && (FreePlacement ? HasFreeSelection : HasTileSelection);
 
 			if (EditorHotkeys.Pressed(EditorHotkeys.TileRotateLeft))
 			{
-				if (rotatesSelection) RotateSelection(-1);
-				else RotateBrush(-1);
+				if (!rotatesSelection) RotateBrush(-1);
+				else if (FreePlacement) RotateFreeSelection(-1);
+				else RotateSelection(-1);
 			}
 
 			if (EditorHotkeys.Pressed(EditorHotkeys.TileRotateRight))
 			{
-				if (rotatesSelection) RotateSelection(1);
-				else RotateBrush(1);
+				if (!rotatesSelection) RotateBrush(1);
+				else if (FreePlacement) RotateFreeSelection(1);
+				else RotateSelection(1);
 			}
 			if (EditorHotkeys.Pressed(EditorHotkeys.TileFlipX)) ToggleFlipX();
 			if (EditorHotkeys.Pressed(EditorHotkeys.TileFlipY)) ToggleFlipY();
@@ -282,6 +297,7 @@ namespace Voltage.Editor.Tools.Tilemap
 		private void AbandonStroke()
 		{
 			AbandonCollisionStroke();
+			AbandonFreeStroke();
 			_strokeChanges.Clear();
 			_isStroking = false;
 			_isDraggingRect = false;
@@ -318,9 +334,9 @@ namespace Voltage.Editor.Tools.Tilemap
 		{
 			IsHovering = false;
 			if (Tool == TileTool.Select && PickLayerInScene && Input.LeftMouseButtonPressed &&
-				!_isMovingSelection && !_isMarqueeing && !ImGui.GetIO().KeyCtrl &&
-				!ImGui.GetIO().KeySuper && !ImGui.GetIO().KeyShift &&
-				!IsCellSelected(WorldToCell(worldMouse)))
+				!_isMovingSelection && !_isMarqueeing && !_isFreeMoving && !_isFreeMarqueeing &&
+				!ImGui.GetIO().KeyCtrl && !ImGui.GetIO().KeySuper && !ImGui.GetIO().KeyShift &&
+				!(FreePlacement ? IsOverFreeSelection(worldMouse) : IsCellSelected(WorldToCell(worldMouse))))
 			{
 				var picked = TilemapSceneUtils.PickTilemap(worldMouse);
 				if (picked != null) Target = picked;
@@ -337,13 +353,25 @@ namespace Voltage.Editor.Tools.Tilemap
 			if (EditMode == TileEditMode.Collision)
 			{
 				DrawCollisionOverlay(camera);
+				DrawFreeCollisionOverlay();
 
 				// Select moves tiles and collision together, so it works in either edit mode.
-				if (Tool == TileTool.Select)
+				if (Tool == TileTool.Select && FreePlacement)
+					UpdateFree(worldMouse, cell, eraseModifier);
+				else if (Tool == TileTool.Select)
 					UpdateSelect(cell);
+				else if (FreePlacement && Tool is TileTool.Brush or TileTool.Eraser)
+					UpdateFreeCollision(worldMouse, eraseModifier);
 				else
 					UpdateCollision(cell, eraseModifier);
 
+				return;
+			}
+
+			// Rect and Fill stay on the grid even with free placement on.
+			if (UsesFreePlacement)
+			{
+				UpdateFree(worldMouse, cell, eraseModifier);
 				return;
 			}
 
@@ -397,6 +425,9 @@ namespace Voltage.Editor.Tools.Tilemap
 			if (_isStroking)
 				CommitStroke();
 
+			if (_isFreeStroking)
+				CommitFreeStroke();
+
 			CommitPendingCollisionStroke();
 		}
 
@@ -405,6 +436,7 @@ namespace Voltage.Editor.Tools.Tilemap
 		{
 			ClearTileSelection();
 			AbandonCollisionStroke();
+			RollBackFreeStroke();
 
 			if (_isStroking)
 			{

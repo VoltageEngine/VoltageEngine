@@ -29,14 +29,16 @@ internal static class EditorCommands
 			return new { exiting = true, forced = args.Bool("force") };
 		}, P.Bool("force", "Skip the unsaved-changes prompt", false)).Destructive().Unsafe();
 
-		table.Add("undo", "Undo the last editor action.", (_, _) =>
+		table.Add("undo", "Undo the last editor action.", (_, ctx) =>
 		{
+			ctx.ImGui().TilePaintTool.CommitPendingStroke();
 			var action = EditorChangeTracker.Undo();
 			return new { done = action != null, description = action?.Description };
 		});
 
-		table.Add("redo", "Redo the last undone editor action.", (_, _) =>
+		table.Add("redo", "Redo the last undone editor action.", (_, ctx) =>
 		{
+			ctx.ImGui().TilePaintTool.CommitPendingStroke();
 			var action = EditorChangeTracker.Redo();
 			return new { done = action != null, description = action?.Description };
 		});

@@ -163,6 +163,8 @@ internal static class TilemapCommands
 			return new { generated = count, changed = changes.Count, collisionCells = map.CollisionCellCount };
 		}, P.Str("entity", "Tilemap entity"), P.Bool("solidOnly", "Only tiles marked solid in the tileset", true));
 
+		RegisterFree(table);
+
 		table.Add("tileset.list", "Tileset assets of the project.", (_, _) =>
 			RequireAssets().Items
 				.Where(i => i.Extension.Equals(TilesetAssetIO.FileExtension, StringComparison.OrdinalIgnoreCase))
@@ -240,12 +242,193 @@ internal static class TilemapCommands
 	}
 
 
+	// Off-grid tiles: layer-local pixel positions, drawn above the grid in list order (index 0 at the bottom).
+	private static void RegisterFree(GatewayCommandTable table)
+	{
+		table.Add("tilemap.free.list", "Free (off-grid) tiles of a layer in draw order, optionally only those overlapping a pixel rectangle.", (args, ctx) =>
+		{
+			var map = Resolve(args, ctx);
+			var limit = Math.Clamp(args.Int("limit", 1000), 1, MaxFillCells);
+			IEnumerable<int> indices = Enumerable.Range(0, map.FreeTileCount);
+			if (args.Has("x") || args.Has("y"))
+			{
+				var found = new List<int>();
+				map.FindFreeTiles(new RectangleF(Pixel(args, "x"), Pixel(args, "y"), Math.Max(1, args.Int("width", 1)), Math.Max(1, args.Int("height", 1))), found);
+				indices = found;
+			}
+
+			var tiles = indices.Take(limit + 1).Select(i => FreeInfo(map, i)).ToList();
+			var truncated = tiles.Count > limit;
+			if (truncated)
+				tiles.RemoveAt(tiles.Count - 1);
+			return new { freeTileCount = map.FreeTileCount, solidFreeTiles = map.SolidFreeTileCount, truncated, tiles };
+		}, P.Str("entity", "Tilemap entity"), P.Int("x", "Pixel rectangle left, in layer pixels"), P.Int("y", "Pixel rectangle top"), P.Int("width", "Pixel rectangle width", 1), P.Int("height", "Pixel rectangle height", 1), P.Int("limit", "Most tiles to return", 1000)).ReadOnly();
+
+		table.Add("tilemap.free.add", "Place free tiles at layer pixel positions, on top of the existing ones (undoable).", (args, ctx) =>
+		{
+			var map = ResolveForFreeEdit(args, ctx);
+			var tiles = new List<TilemapRenderer.FreeTile>();
+			if (args.TryGet("tiles", out var list))
+			{
+				if (list.ValueKind != JsonValueKind.Array)
+					throw new GatewayException("'tiles' must be an array of {x, y, tile, orientation, solid}");
+				if (list.GetArrayLength() > MaxFillCells)
+					throw new GatewayException($"too many tiles; at most {MaxFillCells} per call");
+				foreach (var element in list.EnumerateArray())
+					tiles.Add(ParseFree(new GatewayArgs(element), map));
+			}
+			else
+				tiles.Add(ParseFree(args, map));
+
+			if (tiles.Count > MaxFillCells)
+				throw new GatewayException($"too many tiles; at most {MaxFillCells} per call");
+
+			var ops = new List<FreeTileUndoAction.Op>();
+			foreach (var tile in tiles)
+				ops.Add(FreeTileUndoAction.Op.Insert(map.AddFreeTile(tile), tile));
+			CommitFree(map, ops, $"Place {ops.Count} free tile{(ops.Count == 1 ? "" : "s")}");
+			return new { added = ops.Count, indices = ops.Select(o => o.Index).ToList(), freeTileCount = map.FreeTileCount };
+		}, P.Str("entity", "Tilemap entity"), P.Int("x", "Left edge in layer pixels"), P.Int("y", "Top edge in layer pixels"), P.Int("tile", "Tile index in the tileset"), P.Int("orientation", "Bits 0-1 quarter turns, 4 flip X, 8 flip Y", 0), P.Bool("solid", "Give the tile its collider", false), P.List("tiles", "[{x, y, tile, orientation, solid}] for many tiles", "object"));
+
+		table.Add("tilemap.free.remove", "Remove free tiles by index, the topmost one at a pixel (x, y), or every one overlapping a pixel rectangle (undoable).", (args, ctx) =>
+		{
+			var map = ResolveForFreeEdit(args, ctx);
+			var ops = new List<FreeTileUndoAction.Op>();
+			foreach (var index in FreeTargets(args, map).OrderByDescending(i => i))
+			{
+				ops.Add(FreeTileUndoAction.Op.Remove(index, map.GetFreeTile(index)));
+				map.RemoveFreeTileAt(index);
+			}
+			CommitFree(map, ops, $"Remove {ops.Count} free tile{(ops.Count == 1 ? "" : "s")}");
+			return new { removed = ops.Count, freeTileCount = map.FreeTileCount };
+		}, P.Str("entity", "Tilemap entity"), P.List("indices", "Free tile indices from tilemap.free.list", "integer"), P.Int("x", "Pixel point, or rectangle left with width and height"), P.Int("y"), P.Int("width", "Rectangle width in pixels"), P.Int("height", "Rectangle height in pixels")).Destructive();
+
+		table.Add("tilemap.free.move", "Move free tiles by a pixel offset, keeping their draw order (undoable).", (args, ctx) =>
+		{
+			var map = ResolveForFreeEdit(args, ctx);
+			var dx = Pixel(args, "dx");
+			var dy = Pixel(args, "dy");
+			var ops = new List<FreeTileUndoAction.Op>();
+			foreach (var index in FreeTargets(args, map))
+			{
+				var before = map.GetFreeTile(index);
+				var after = before.WithPosition(CheckPixel((long)before.X + dx), CheckPixel((long)before.Y + dy));
+				if (after != before)
+					ops.Add(FreeTileUndoAction.Op.Replace(index, before, after));
+			}
+			foreach (var op in ops)
+				map.SetFreeTile(op.Index, op.After);
+			CommitFree(map, ops, $"Move {ops.Count} free tile{(ops.Count == 1 ? "" : "s")}");
+			return new { moved = ops.Count };
+		}, P.Str("entity", "Tilemap entity"), P.List("indices", "Free tile indices from tilemap.free.list", "integer"), P.Int("x", "Pixel point, or rectangle left with width and height"), P.Int("y"), P.Int("width", "Rectangle width in pixels"), P.Int("height", "Rectangle height in pixels"), P.Int("dx", "Pixels right", required: true), P.Int("dy", "Pixels down", required: true));
+
+		table.Add("tilemap.free.collision", "Turn collision on or off for free tiles; colliders are rebuilt (undoable).", (args, ctx) =>
+		{
+			var map = ResolveForFreeEdit(args, ctx);
+			var solid = args.Bool("solid", true);
+			var ops = new List<FreeTileUndoAction.Op>();
+			foreach (var index in FreeTargets(args, map))
+			{
+				var before = map.GetFreeTile(index);
+				if (before.Solid == solid)
+					continue;
+				var after = before.WithSolid(solid);
+				map.SetFreeTile(index, after);
+				ops.Add(FreeTileUndoAction.Op.Replace(index, before, after));
+			}
+			CommitFree(map, ops, $"{(solid ? "Set" : "Clear")} collision on {ops.Count} free tile{(ops.Count == 1 ? "" : "s")}");
+			return new { changed = ops.Count, solidFreeTiles = map.SolidFreeTileCount, colliders = map.GetFreeTileShapes().Count };
+		}, P.Str("entity", "Tilemap entity"), P.Bool("solid", "true gives the tiles colliders, false removes them", true), P.List("indices", "Free tile indices from tilemap.free.list", "integer"), P.Int("x", "Pixel point, or rectangle left with width and height"), P.Int("y"), P.Int("width", "Rectangle width in pixels"), P.Int("height", "Rectangle height in pixels"));
+	}
+
+	private const long MaxPixel = TilemapRenderer.MaxFreeTilePixel;
+
+	private static int CheckPixel(long value) => Math.Abs(value) <= MaxPixel
+		? (int)value
+		: throw new GatewayException($"pixel position {value} is out of range; keep it within +-{MaxPixel}");
+
+	private static int Pixel(GatewayArgs args, string name)
+	{
+		var value = args.Double(name) ?? throw new GatewayException($"missing parameter '{name}'");
+		if (double.IsNaN(value) || Math.Abs(value) > MaxPixel)
+			throw new GatewayException($"'{name}' is out of range; keep it within +-{MaxPixel}");
+		return (int)Math.Round(value);
+	}
+
+	private static TilemapRenderer.FreeTile ParseFree(GatewayArgs args, TilemapRenderer map)
+	{
+		var tile = args.Int("tile", -1);
+		if (tile < 0)
+			throw new GatewayException("each free tile needs a 'tile' of 0 or more");
+		CheckTile(map, tile);
+		var orientation = args.Int("orientation");
+		if (orientation is < 0 or > 15)
+			throw new GatewayException("'orientation' must be 0-15: bits 0-1 quarter turns, 4 flip X, 8 flip Y");
+		return new TilemapRenderer.FreeTile(Pixel(args, "x"), Pixel(args, "y"), tile, (byte)orientation, args.Bool("solid"));
+	}
+
+	/// <summary>Indices named in 'indices', else the topmost tile at pixel (x, y), else every tile overlapping x, y, width, height. Distinct and ascending.</summary>
+	private static List<int> FreeTargets(GatewayArgs args, TilemapRenderer map)
+	{
+		var result = new SortedSet<int>();
+		if (args.TryGet("indices", out var list))
+		{
+			if (list.ValueKind != JsonValueKind.Array)
+				throw new GatewayException("'indices' must be an array of integers");
+			foreach (var element in list.EnumerateArray())
+			{
+				if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt32(out var index) || index < 0 || index >= map.FreeTileCount)
+					throw new GatewayException($"free tile index {element} is out of range; the layer has {map.FreeTileCount}");
+				result.Add(index);
+			}
+		}
+		else if (args.Has("width") || args.Has("height"))
+		{
+			var found = new List<int>();
+			map.FindFreeTiles(new RectangleF(Pixel(args, "x"), Pixel(args, "y"), Math.Max(1, args.Int("width", 1)), Math.Max(1, args.Int("height", 1))), found);
+			result.UnionWith(found);
+		}
+		else if (args.Has("x") && args.Has("y"))
+		{
+			var hit = map.FindFreeTileAt(new Vector2(Pixel(args, "x"), Pixel(args, "y")));
+			if (hit >= 0)
+				result.Add(hit);
+		}
+		else
+			throw new GatewayException("pass 'indices', a pixel 'x' and 'y', or a rectangle with width and height");
+
+		if (result.Count > MaxFillCells)
+			throw new GatewayException($"{result.Count} free tiles match; change at most {MaxFillCells} per call");
+		return result.ToList();
+	}
+
+	private static void CommitFree(TilemapRenderer map, List<FreeTileUndoAction.Op> ops, string description)
+	{
+		if (ops.Count == 0)
+			return;
+		EditorChangeTracker.PushUndo(new FreeTileUndoAction(map, ops, description), map.Entity, description);
+		FreeTileUndoAction.Finish(map, ops);
+	}
+
+	private static object FreeInfo(TilemapRenderer map, int index)
+	{
+		var tile = map.GetFreeTile(index);
+		return new { index, x = tile.X, y = tile.Y, tile = tile.Tile, orientation = tile.Orientation, solid = tile.Solid };
+	}
+
 	private static AssetItem ResolveTileset(string key)
 	{
 		var item = ResolveAsset(key);
 		if (!item.Extension.Equals(TilesetAssetIO.FileExtension, StringComparison.OrdinalIgnoreCase))
 			throw new GatewayException($"{item.FileName} is not a {TilesetAssetIO.FileExtension} asset");
 		return item;
+	}
+
+	/// <summary>Resolves the layer after recording any free stroke in flight, whose ops this edit would shift.</summary>
+	private static TilemapRenderer ResolveForFreeEdit(GatewayArgs args, GatewayContext ctx)
+	{
+		ctx.ImGui().TilePaintTool.CommitPendingFreeStroke();
+		return Resolve(args, ctx);
 	}
 
 	/// <summary>Named entity, else the palette's target, else the scene's only layer.</summary>
@@ -421,6 +604,8 @@ internal static class TilemapCommands
 			tileCount = map.TileCount,
 			extents = new { extents.X, extents.Y, extents.Width, extents.Height },
 			collisionCells = map.CollisionCellCount,
+			freeTiles = map.FreeTileCount,
+			solidFreeTiles = map.SolidFreeTileCount,
 			physicsLayer = map.PhysicsLayer,
 			collidesWithLayers = map.CollidesWithLayers,
 			isTrigger = map.IsTrigger,

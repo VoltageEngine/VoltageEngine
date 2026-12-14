@@ -27,7 +27,7 @@ public static class EntityFocusBounds
 			{
 				if (!component.Enabled || component is Voltage.DeferredLighting.DeferredLight or StencilLight or Voltage.Shadows.PolyLight)
 					continue;
-				if (component is TilemapRenderer map && map.TileCount == 0 || component is TiledMapRenderer tiled && tiled.TiledMap == null)
+				if (component is TilemapRenderer map && map.TileCount == 0 && map.FreeTileCount == 0 || component is TiledMapRenderer tiled && tiled.TiledMap == null)
 					continue;
 				var bounds = component switch { RenderableComponent r => r.Bounds, Collider c => c.Bounds, _ => default };
 				if (bounds.Width < 0) { bounds.X += bounds.Width; bounds.Width = -bounds.Width; }
@@ -89,7 +89,7 @@ public static class EntityFocusBounds
 			foreach (var component in components)
 			{
 				// Empty layers have a pickable box at the origin, but no painted content to frame.
-				if (component is TilemapRenderer map && map.TileCount == 0 ||
+				if (component is TilemapRenderer map && map.TileCount == 0 && map.FreeTileCount == 0 ||
 					component is TiledMapRenderer tiled && tiled.TiledMap == null)
 					continue;
 				var bounds = component switch

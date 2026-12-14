@@ -41,7 +41,7 @@ namespace Voltage.Editor.Tools.Tilemap
 	/// <summary>Scene-level helpers shared by the palette, the tileset editor and the asset drop handler.</summary>
 	public static class TilemapSceneUtils
 	{
-		/// <summary>Picks the frontmost visible occupied cell, rather than a sparse layer's bounding rectangle.</summary>
+		/// <summary>Picks the frontmost visible occupied cell or free tile, rather than a sparse layer's bounding rectangle.</summary>
 		public static TilemapRenderer PickTilemap(Microsoft.Xna.Framework.Vector2 world)
 			=> PickTilemap(world, FindTilemaps());
 
@@ -52,7 +52,8 @@ namespace Voltage.Editor.Tools.Tilemap
 			{
 				if (!map.Enabled || !map.Entity.Enabled || !map.IsVisible) continue;
 				var cell = map.WorldToTile(world);
-				if (!map.HasTile(cell.X, cell.Y)) continue;
+				if (!map.HasTile(cell.X, cell.Y) && (map.FreeTileCount == 0 ||
+					map.FindFreeTileAt(map.WorldToLocalTileSpace(world)) < 0)) continue;
 				if (picked == null || map.RenderLayer > picked.RenderLayer ||
 					(map.RenderLayer == picked.RenderLayer && map.LayerDepth < picked.LayerDepth) ||
 					(map.RenderLayer == picked.RenderLayer && map.LayerDepth == picked.LayerDepth && map.Entity.Id < picked.Entity.Id))

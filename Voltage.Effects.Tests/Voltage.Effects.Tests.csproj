@@ -30,6 +30,7 @@
 		<Compile Remove="ImGuiInputTests.cs;EditorLayoutTests.cs" />
 		<Compile Remove="AssetPreviewTests.cs" />
 		<Compile Remove="TileSelectionTests.cs" />
+		<Compile Remove="FreeTileEditTests.cs" />
 		<Compile Remove="TimelineDocumentTests.cs" />
 		<Compile Remove="PluginAssemblyReloadTests.cs" />
 		<Compile Remove="RenderOrderTests.cs" />

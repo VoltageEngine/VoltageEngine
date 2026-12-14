@@ -57,6 +57,11 @@ public partial class ImGuiManager : GlobalManager, IFinalRenderDelegate, IDispos
 	/// <summary>Shared tile-painting state: the palette configures it, the game view acts on it.</summary>
 	public TilePaintTool TilePaintTool { get; } = new();
 
+	// The tool keeps plain fields so tests never write editor settings; these mirror them to disk.
+	private readonly PersistentBool _tileStackWhileDragging = new("TilePalette_StackWhileDragging", false);
+	private readonly PersistentBool _tileFreePlacement = new("TilePalette_FreePlacement", false);
+	private readonly PersistentInt _tileFreeSnap = new("TilePalette_FreeSnap", 1);
+
 	public TilesetEditorWindow TilesetEditorWindow { get; } = new();
 
 	/// <summary>Generic editor for .vasset data containers — one window serves every user-declared type.</summary>
@@ -380,6 +385,10 @@ public partial class ImGuiManager : GlobalManager, IFinalRenderDelegate, IDispos
 		Core.ShouldInterceptExit = () => EditorChangeTracker.IsDirty || _timelineWindow.HasUnsavedChanges;
 
 		LoadSettings();
+
+		TilePaintTool.StackWhileDragging = _tileStackWhileDragging.Value;
+		TilePaintTool.FreePlacement = _tileFreePlacement.Value;
+		TilePaintTool.FreeSnap = _tileFreeSnap.Value;
 
 		_renderer = new ImGuiRenderer(Core.Instance);
 		_renderer.RebuildFontAtlas(options);
@@ -910,10 +919,16 @@ public partial class ImGuiManager : GlobalManager, IFinalRenderDelegate, IDispos
 	private void ManageUndoAndRedo()
 	{
 		if (EditorHotkeys.Pressed(EditorHotkeys.Undo))
+		{
+			TilePaintTool.CommitPendingStroke();
 			EditorChangeTracker.Undo();
+		}
 
 		if (EditorHotkeys.Pressed(EditorHotkeys.Redo))
+		{
+			TilePaintTool.CommitPendingStroke();
 			EditorChangeTracker.Redo();
+		}
 	}
 
 	#region Drawing Methods

@@ -1151,33 +1151,67 @@ namespace Voltage.Editor.Tools.Tilemap
 
 		private void DrawToolButtons(TilePaintTool tool)
 		{
-			DrawToolButton(tool, TileTool.Brush, "Brush", "Stamp the selected tiles. Shift or right-drag erases.");
+			DrawToolButton(tool, TileTool.Brush, "Brush",
+				"Stamp the selected tiles. Shift or right-drag erases. With free placement on, stamps at the cursor in pixels.");
 			ImGui.SameLine();
-			DrawToolButton(tool, TileTool.Eraser, "Eraser", "Erase cells.");
+			DrawToolButton(tool, TileTool.Eraser, "Eraser",
+				"Erase cells. With free placement on, removes the topmost free tile under the cursor.");
 			ImGui.SameLine();
-			DrawToolButton(tool, TileTool.Rectangle, "Rect", "Drag a rectangle; the stamp tiles across it.");
+			DrawToolButton(tool, TileTool.Rectangle, "Rect",
+				"Drag a rectangle; the stamp tiles across it. Grid only, even with free placement on.");
 			ImGui.SameLine();
-			DrawToolButton(tool, TileTool.Fill, "Fill", "Flood fill the contiguous matching region.");
+			DrawToolButton(tool, TileTool.Fill, "Fill",
+				"Flood fill the contiguous matching region. Grid only, even with free placement on.");
 			ImGui.SameLine();
-			DrawToolButton(tool, TileTool.Picker, "Pick", "Pick the tile under the cursor into the palette.");
+			DrawToolButton(tool, TileTool.Picker, "Pick",
+				"Pick the tile under the cursor into the palette. With free placement on, a free tile wins over the grid tile beneath it.");
 			ImGui.SameLine();
 			DrawToolButton(tool, TileTool.Select, "Scene Select",
 				"Marquee placed tiles in the game view, then drag to move them a whole number of cells. " +
-				"Ctrl or Shift adds another box. Tiles and their collision move together.");
+				"Ctrl or Shift adds another box. Tiles and their collision move together. " +
+				"With free placement on, it selects and moves free tiles in pixels instead.");
 
-			if (tool.Tool == TileTool.Select)
-				DrawSelectionControls(tool);
-
-			Gui.Checkbox("Stack while dragging", ref tool.StackWhileDragging);
+			var free = tool.FreePlacement;
+			if (Gui.Checkbox("Free placement", ref free))
+				tool.FreePlacement = free;
 
 			if (ImGui.IsItemHovered())
 			{
 				ImGuiSafe.SetTooltipSafe(
+					$"Place tiles off the grid, at the cursor in pixels ({EditorHotkeys.Hint(EditorHotkeys.TileFreePlacement)}).\n\n" +
+					"Brush, Eraser, Pick and Scene Select work on free tiles; Rect and Fill stay on the grid.\n" +
+					"Free tiles draw above the layer's grid tiles, newest on top. In Collision mode the brush\n" +
+					"turns a free tile's collision on and the eraser turns it off.");
+			}
+
+			if (tool.FreePlacement)
+			{
+				SameLineIfFits("Snap 000 px");
+				ImGui.SetNextItemWidth(90f);
+				var snap = tool.FreeSnap;
+				if (Gui.InputInt("Snap px", ref snap))
+					tool.FreeSnap = snap;
+
+				if (ImGui.IsItemHovered())
+					ImGuiSafe.SetTooltipSafe("Free tiles snap to multiples of this many layer pixels while placing and moving. 1 = no snapping.");
+			}
+
+			if (tool.Tool == TileTool.Select)
+				DrawSelectionControls(tool);
+
+			var stack = tool.StackWhileDragging;
+			if (Gui.Checkbox("Stack while dragging", ref stack))
+				tool.StackWhileDragging = stack;
+
+			if (ImGui.IsItemHovered())
+			{
+				ImGuiSafe.SetTooltipSafe(
+					$"Hotkey: {EditorHotkeys.Hint(EditorHotkeys.TileStackWhileDragging)}\n\n" +
 					"Off (default): dragging steps the stamp by its own size, so tiles are laid AROUND each\n" +
 					"other, edge to edge.\n\n" +
 					"On: dragging follows the cursor cell by cell, so tiles are laid ON TOP of each other and\n" +
 					"overlap. A tile with transparency stacks over what is beneath it; a fully opaque one\n" +
-					"replaces it.\n\n" +
+					"replaces it. With free placement on, a drag drops a stamp at every snap step.\n\n" +
 					"A single click is always free-form, whichever way this is set.");
 			}
 
@@ -1190,6 +1224,13 @@ namespace Voltage.Editor.Tools.Tilemap
 		private static void DrawSelectionControls(TilePaintTool tool)
 		{
 			Gui.Checkbox("Pick layer in scene", ref tool.PickLayerInScene);
+
+			if (tool.FreePlacement)
+			{
+				DrawFreeSelectionControls(tool);
+				return;
+			}
+
 			ImGui.TextWrapped("Click-drag a tile to move. Ctrl/Cmd or Shift-drag adds a box.");
 			ImGui.TextWrapped("Edits one layer. Turn picking off to work on the active layer.");
 			if (tool.SelectionMessage != null) ImGui.TextWrapped(tool.SelectionMessage);
@@ -1227,6 +1268,47 @@ namespace Voltage.Editor.Tools.Tilemap
 			SameLineIfFits("Deselect");
 
 			if (Gui.SmallButton("Deselect##seltiles"))
+				tool.ClearTileSelection();
+		}
+
+		private static void DrawFreeSelectionControls(TilePaintTool tool)
+		{
+			ImGui.TextWrapped("Click a free tile or drag a box. Drag a selected tile to move it by the snap step.");
+
+			if (!tool.HasFreeSelection)
+			{
+				ImGui.TextDisabled("Drag in the game view to select free tiles.");
+				return;
+			}
+
+			ImGui.TextDisabled($"{tool.SelectedFreeTileCount} free tiles selected");
+			SameLineIfFits("Rot -");
+
+			if (Gui.SmallButton("Rot -##selfree"))
+				tool.RotateFreeSelection(-1);
+
+			if (ImGui.IsItemHovered())
+				ImGuiSafe.SetTooltipSafe($"Rotate the selected free tiles 90 degrees left ({EditorHotkeys.Hint(EditorHotkeys.TileRotateLeft)})");
+
+			SameLineIfFits("Rot +");
+
+			if (Gui.SmallButton("Rot +##selfree"))
+				tool.RotateFreeSelection(1);
+
+			if (ImGui.IsItemHovered())
+				ImGuiSafe.SetTooltipSafe($"Rotate the selected free tiles 90 degrees right ({EditorHotkeys.Hint(EditorHotkeys.TileRotateRight)})");
+
+			SameLineIfFits("Delete");
+
+			if (Gui.SmallButton("Delete##selfree"))
+				tool.DeleteFreeSelection();
+
+			if (ImGui.IsItemHovered())
+				ImGuiSafe.SetTooltipSafe("Remove the selected free tiles (Delete or Backspace).");
+
+			SameLineIfFits("Deselect");
+
+			if (Gui.SmallButton("Deselect##selfree"))
 				tool.ClearTileSelection();
 		}
 

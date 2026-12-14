@@ -31,6 +31,7 @@ namespace Voltage.Editor.Tools.Tilemap
 		{
 			_selectBoxes.Clear();
 			_selectedCells.Clear();
+			ClearFreeSelection();
 			SelectionMessage = null;
 			CancelSelectionGesture();
 		}
@@ -40,6 +41,8 @@ namespace Voltage.Editor.Tools.Tilemap
 			_isMarqueeing = false;
 			_isMovingSelection = false;
 			_moveOffset = Point.Zero;
+			_isFreeMarqueeing = false;
+			_isFreeMoving = false;
 		}
 
 		private IEnumerable<Point> SelectedCells() => _selectedCells;
@@ -406,14 +409,19 @@ namespace Voltage.Editor.Tools.Tilemap
 		/// <summary>Delete / Backspace clears the selected tiles while the Select tool owns a selection.</summary>
 		public void UpdateSelectionHotkeys()
 		{
-			if (Tool != TileTool.Select || !HasTileSelection)
+			if (Tool != TileTool.Select || !(FreePlacement ? HasFreeSelection : HasTileSelection))
 				return;
 
 			// Only WantTextInput: WantCaptureKeyboard is true whenever any editor window has focus.
 			if (ImGui.GetIO().WantTextInput)
 				return;
 
-			if (ImGui.IsKeyPressed(ImGuiKey.Delete, false) || ImGui.IsKeyPressed(ImGuiKey.Backspace, false))
+			if (!ImGui.IsKeyPressed(ImGuiKey.Delete, false) && !ImGui.IsKeyPressed(ImGuiKey.Backspace, false))
+				return;
+
+			if (FreePlacement)
+				DeleteFreeSelection();
+			else
 				DeleteSelection();
 		}
 
