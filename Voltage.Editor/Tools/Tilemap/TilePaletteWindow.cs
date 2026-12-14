@@ -1174,18 +1174,11 @@ namespace Voltage.Editor.Tools.Tilemap
 				"Ctrl or Shift adds another box. Tiles and their collision move together. " +
 				"With free placement on, it selects and moves free tiles in pixels instead.");
 
-			var free = tool.FreePlacement;
-			if (Gui.Checkbox("Free placement", ref free))
-				tool.FreePlacement = free;
-
-			if (ImGui.IsItemHovered())
-			{
-				ImGuiSafe.SetTooltipSafe(
-					$"Place tiles off the grid, at the cursor in pixels ({EditorHotkeys.Hint(EditorHotkeys.TileFreePlacement)}).\n\n" +
-					"Brush, Eraser, Pick and Scene Select work on free tiles; Rect and Fill stay on the grid.\n" +
-					"Free tiles draw above the layer's grid tiles, newest on top. In Collision mode the brush\n" +
-					"turns a free tile's collision on and the eraser turns it off.");
-			}
+			DrawOptionToggle("Free placement", tool.FreePlacement, () => tool.FreePlacement = !tool.FreePlacement,
+				$"Place tiles off the grid, at the cursor in pixels. Hotkey: {HotkeyOrUnbound(EditorHotkeys.TileFreePlacement)}\n\n" +
+				"Brush, Eraser, Pick and Scene Select work on free tiles; Rect and Fill stay on the grid.\n" +
+				"Free tiles draw above the layer's grid tiles, newest on top. In Collision mode the brush\n" +
+				"turns a free tile's collision on and the eraser turns it off.");
 
 			if (tool.FreePlacement)
 			{
@@ -1199,34 +1192,51 @@ namespace Voltage.Editor.Tools.Tilemap
 					ImGuiSafe.SetTooltipSafe("Free tiles snap to multiples of this many layer pixels while placing and moving. 1 = no snapping.");
 			}
 
+			SameLineIfFits("Stack while dragging: Off");
+			DrawOptionToggle("Stack while dragging", tool.StackWhileDragging,
+				() => tool.StackWhileDragging = !tool.StackWhileDragging,
+				$"Let a brush drag overlap its stamps. Hotkey: {HotkeyOrUnbound(EditorHotkeys.TileStackWhileDragging)}\n\n" +
+				"Off (default): dragging steps the stamp by its own size, so tiles are laid AROUND each\n" +
+				"other, edge to edge.\n\n" +
+				"On: dragging follows the cursor cell by cell, so tiles are laid ON TOP of each other and\n" +
+				"overlap. A tile with transparency stacks over what is beneath it; a fully opaque one\n" +
+				"replaces it. With free placement on, a drag drops a stamp at every snap step.\n\n" +
+				"A single click is always free-form, whichever way this is set.");
+
 			if (tool.Tool == TileTool.Select)
 				DrawSelectionControls(tool);
-
-			var stack = tool.StackWhileDragging;
-			if (Gui.Checkbox("Stack while dragging", ref stack))
-				tool.StackWhileDragging = stack;
-
-			if (ImGui.IsItemHovered())
-			{
-				ImGuiSafe.SetTooltipSafe(
-					$"Hotkey: {EditorHotkeys.Hint(EditorHotkeys.TileStackWhileDragging)}\n\n" +
-					"Off (default): dragging steps the stamp by its own size, so tiles are laid AROUND each\n" +
-					"other, edge to edge.\n\n" +
-					"On: dragging follows the cursor cell by cell, so tiles are laid ON TOP of each other and\n" +
-					"overlap. A tile with transparency stacks over what is beneath it; a fully opaque one\n" +
-					"replaces it. With free placement on, a drag drops a stamp at every snap step.\n\n" +
-					"A single click is always free-form, whichever way this is set.");
-			}
 
 			DrawOrientationControls(tool);
 			DrawBrushPreview(tool);
 			DrawTerrainSelector(tool);
 		}
 
+		/// <summary>On/off button in the editor's toggle look. The caption spells the state out, so it never rests on colour alone.</summary>
+		private static void DrawOptionToggle(string label, bool active, Action toggle, string tooltip)
+		{
+			ImGuiManager.DrawToggleButton(label, active, toggle, $"{label}: {(active ? "On" : "Off")}");
+
+			if (ImGui.IsItemHovered())
+				ImGuiSafe.SetTooltipSafe($"{(active ? "On" : "Off")} - click to turn it {(active ? "off" : "on")}.\n{tooltip}");
+		}
+
+		private static string HotkeyOrUnbound(string id)
+		{
+			var hint = EditorHotkeys.Hint(id);
+			return string.IsNullOrEmpty(hint) ? "not bound" : hint;
+		}
+
 		/// <summary>Actions for a live in-viewport tile selection: rotate the block, or drop the selection.</summary>
 		private static void DrawSelectionControls(TilePaintTool tool)
 		{
 			Gui.Checkbox("Pick layer in scene", ref tool.PickLayerInScene);
+
+			if (ImGui.IsItemHovered())
+			{
+				ImGuiSafe.SetTooltipSafe(
+					"On: clicking a tile in the game view switches to the frontmost visible layer that has a tile there.\n" +
+					"Off: Scene Select stays on the layer chosen in the palette, for work behind other artwork.");
+			}
 
 			if (tool.FreePlacement)
 			{
@@ -1428,21 +1438,21 @@ namespace Voltage.Editor.Tools.Tilemap
 			SameLineIfFits("Rot -");
 
 			if (Gui.SmallButton("Rot -##orient")) tool.RotateBrush(-1);
-			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Rotate 90 degrees left (Q, palette focused)");
+			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe($"Rotate 90 degrees left ({EditorHotkeys.Hint(EditorHotkeys.TileRotateLeft)}, palette focused)");
 			SameLineIfFits("Rot +");
 
 			if (Gui.SmallButton("Rot +##orient")) tool.RotateBrush(1);
-			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Rotate 90 degrees right (E, palette focused)");
+			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe($"Rotate 90 degrees right ({EditorHotkeys.Hint(EditorHotkeys.TileRotateRight)}, palette focused)");
 			SameLineIfFits("Flip X");
 
 			var flipX = tool.OrientationFlipX;
 			if (ToggleSmall("Flip X##orient", flipX)) tool.ToggleFlipX();
-			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Flip horizontally (Z, palette focused)");
+			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe($"{(flipX ? "On" : "Off")} - flip new tiles horizontally ({EditorHotkeys.Hint(EditorHotkeys.TileFlipX)}, palette focused)");
 			SameLineIfFits("Flip Y");
 
 			var flipY = tool.OrientationFlipY;
 			if (ToggleSmall("Flip Y##orient", flipY)) tool.ToggleFlipY();
-			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Flip vertically (X, palette focused)");
+			if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe($"{(flipY ? "On" : "Off")} - flip new tiles vertically ({EditorHotkeys.Hint(EditorHotkeys.TileFlipY)}, palette focused)");
 			SameLineIfFits("Reset");
 
 			ImGui.BeginDisabled(tool.CurrentOrientation == 0);
@@ -1529,6 +1539,9 @@ namespace Voltage.Editor.Tools.Tilemap
 
 			ImGui.SetNextItemWidth(140f);
 			Gui.SliderFloat("Cursor thickness", ref tool.HighlightThickness, 0.5f, 6f, "%.2f px");
+
+			if (ImGui.IsItemHovered())
+				ImGuiSafe.SetTooltipSafe("Outline width of the hovered cell and the stamp footprint, in screen pixels.");
 		}
 
 		// The tile-grid overlay is skipped past this many tiles per axis (see TilePaletteDrawing.DrawSliceGrid);

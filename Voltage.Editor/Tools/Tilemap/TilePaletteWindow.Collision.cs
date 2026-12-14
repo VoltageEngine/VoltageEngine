@@ -88,6 +88,13 @@ namespace Voltage.Editor.Tools.Tilemap
 				EditorChangeTracker.MarkChanged(map.Entity, "Tilemap auto-build colliders");
 			}
 
+			if (ImGui.IsItemHovered())
+			{
+				ImGuiSafe.SetTooltipSafe(
+					"On: the layer builds its colliders when the scene starts, and again after Scene Select moves,\n" +
+					"rotates or deletes tiles. Off: the mask is kept but no colliders exist until you rebuild them.");
+			}
+
 			ImGui.Spacing();
 			ImGui.Separator();
 			ImGui.TextUnformatted("Generate");
@@ -117,6 +124,9 @@ namespace Voltage.Editor.Tools.Tilemap
 			if (Gui.Button("Rebuild colliders"))
 				map.RebuildColliders();
 
+			if (ImGui.IsItemHovered())
+				ImGuiSafe.SetTooltipSafe("Regenerate this layer's colliders from the mask and its solid free tiles now.");
+
 			ImGui.SameLine();
 
 			if (Gui.Button("Clear collision"))
@@ -125,6 +135,9 @@ namespace Voltage.Editor.Tools.Tilemap
 				map.RebuildColliders();
 				EditorChangeTracker.MarkChanged(map.Entity, "Clear tilemap collision");
 			}
+
+			if (ImGui.IsItemHovered())
+				ImGuiSafe.SetTooltipSafe("Empty this layer's collision mask and rebuild, removing the colliders made from it.");
 
 			ImGui.Spacing();
 			ImGui.TextDisabled("Brush / Rect / Fill paint the mask. Shift or right-drag erases.");
@@ -173,7 +186,12 @@ namespace Voltage.Editor.Tools.Tilemap
 				for (var i = 0; i < names.Count; i++)
 				{
 					var isChecked = mask == Physics.AllLayers || (mask & bits[i]) != 0;
-					if (Gui.Checkbox(names[i], ref isChecked))
+					var toggled = Gui.Checkbox(names[i], ref isChecked);
+
+					if (ImGui.IsItemHovered())
+						ImGuiSafe.SetTooltipSafe($"On: this layer's colliders collide with the '{names[i]}' physics layer.");
+
+					if (toggled)
 					{
 						// Materialise "all layers" (-1) into concrete bits before clearing one, or the unset
 						// would leave every other layer still implicitly set.

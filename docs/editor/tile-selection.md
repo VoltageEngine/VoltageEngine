@@ -46,4 +46,4 @@ A selection never creates colliders. Save the scene to keep the changes.
 
 ## Free tiles
 
-With **Free placement** on, Scene Select works on free tiles instead of cells; see [Free placement](tile-palette.md#free-placement). Moves step by the palette's snap, overlaps are allowed, and rotation turns the tiles about the centre of their bounds. Undo restores the selection as for cells. Removing free tiles in any other way, including undoing a placement, clears it.
+With the palette's **Free placement** button on (F), Scene Select works on free tiles instead of cells; see [Free placement](tile-palette.md#free-placement). Click a free tile or drag a box over several, with Ctrl/Cmd or Shift to add; the palette shows how many are selected and offers **Rot -**, **Rot +**, **Delete** and **Deselect**. Moves step by the palette's snap, overlaps are allowed, and rotation turns the tiles about the centre of their bounds. Undo restores the selection as for cells. Removing free tiles in any other way, including undoing a placement, clears it.

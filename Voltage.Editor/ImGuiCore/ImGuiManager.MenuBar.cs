@@ -1210,7 +1210,8 @@ public partial class ImGuiManager
 	private static Microsoft.Xna.Framework.Color ToXnaColor(Vector4 color) =>
 		new Microsoft.Xna.Framework.Color(color.X, color.Y, color.Z, color.W);
 
-	private static void DrawToggleButton(string label, bool active, Action onClick, string caption = null)
+	/// <summary>The editor's on/off button: highlighted while active. The caption may change, the label keeps the ID.</summary>
+	internal static void DrawToggleButton(string label, bool active, Action onClick, string caption = null)
 	{
 		if (active)
 		{
