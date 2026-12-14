@@ -444,17 +444,35 @@ public class ProjectManager : GlobalManager
 	/// <summary>
 	/// Gets the list of recent project paths.
 	/// </summary>
-	public List<string> GetRecentProjects()
-	{
-		if (string.IsNullOrWhiteSpace(_recentProjects.Value))
-		{
-			return new List<string>();
-		}
+	public List<string> GetRecentProjects() => ParseRecentProjects(_recentProjects.Value);
 
-		return _recentProjects.Value
+	/// <summary>Existing project files from a stored list, normalised so one project spelled two ways appears once.</summary>
+	internal static List<string> ParseRecentProjects(string stored)
+	{
+		if (string.IsNullOrWhiteSpace(stored))
+			return new List<string>();
+
+		return stored
 			.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries)
-			.Where(path => File.Exists(path))
+			.Select(NormalizeProjectPath)
+			.Where(File.Exists)
+			.Distinct(ProjectPathComparer)
 			.ToList();
+	}
+
+	private static readonly StringComparer ProjectPathComparer =
+		OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+	private static string NormalizeProjectPath(string path)
+	{
+		try
+		{
+			return Path.GetFullPath(path.Trim());
+		}
+		catch (Exception)
+		{
+			return path;
+		}
 	}
 
 	/// <summary>
@@ -463,8 +481,9 @@ public class ProjectManager : GlobalManager
 	private void AddToRecentProjects(string projectPath)
 	{
 		var recentProjects = GetRecentProjects();
+		projectPath = NormalizeProjectPath(projectPath);
 
-		recentProjects.Remove(projectPath);
+		recentProjects.RemoveAll(path => ProjectPathComparer.Equals(path, projectPath));
 		recentProjects.Insert(0, projectPath);
 
 		if (recentProjects.Count > MaxRecentProjects)

@@ -316,10 +316,14 @@ namespace Voltage.Editor.FilePickers
                     ? _availableLayers
                     : _availableLayers.Where(l => l.ToLower().Contains(_layerSearchFilter.ToLower())).ToList();
 
-                foreach (var layer in filteredLayers)
+                for (var i = 0; i < filteredLayers.Count; i++)
                 {
+	                var layer = filteredLayers[i];
 	                bool isSelected = _selectedLayers.Contains(layer);
-                    if (Gui.Selectable(layer, isSelected))
+	                ImGui.PushID(i);
+                    var clicked = Gui.Selectable(layer, isSelected);
+	                ImGui.PopID();
+                    if (clicked)
                     {
                         if (isSelected)
                             _selectedLayers.Remove(layer);

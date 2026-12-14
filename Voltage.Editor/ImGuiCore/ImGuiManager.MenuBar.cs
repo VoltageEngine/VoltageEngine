@@ -166,16 +166,25 @@ public partial class ImGuiManager
 				OpenProjectFilePicker();
 			}
 
-			if (_projectManager.GetRecentProjects().Count > 0)
+			var recentProjects = _projectManager.GetRecentProjects();
+			if (recentProjects.Count > 0)
 			{
 				if (Gui.BeginMenu("Recent Projects"))
 				{
-					foreach (var projectPath in _projectManager.GetRecentProjects())
+					for (var i = 0; i < recentProjects.Count; i++)
 					{
+						var projectPath = recentProjects[i];
 						var projectDir = Path.GetDirectoryName(projectPath);
 						var projectName = Path.GetFileName(projectDir);
 
-						if (Gui.MenuItem(projectName))
+						// Two projects in folders of the same name show where each one lives.
+						var sharesName = recentProjects.Count(p => Path.GetFileName(Path.GetDirectoryName(p)) == projectName) > 1;
+						var label = sharesName ? $"{projectName} ({projectDir})" : projectName;
+
+						ImGui.PushID(i);
+						var clicked = Gui.MenuItem(label);
+						ImGui.PopID();
+						if (clicked)
 						{
 							RequestProjectLoad(projectPath);
 						}

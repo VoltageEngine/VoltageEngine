@@ -31,6 +31,7 @@
 		<Compile Remove="AssetPreviewTests.cs" />
 		<Compile Remove="TileSelectionTests.cs" />
 		<Compile Remove="FreeTileEditTests.cs" />
+		<Compile Remove="RecentProjectsTests.cs" />
 		<Compile Remove="TimelineDocumentTests.cs" />
 		<Compile Remove="PluginAssemblyReloadTests.cs" />
 		<Compile Remove="RenderOrderTests.cs" />

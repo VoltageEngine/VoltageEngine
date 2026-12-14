@@ -102,9 +102,13 @@ namespace Voltage.Editor.Tools.Tilemap
 
 				ImGui.Separator();
 
+				var row = 0;
 				foreach (var item in FindAssets(extensions))
 				{
-					if (!Gui.MenuItem(item.FileName))
+					ImGui.PushID(row++);
+					var clicked = Gui.MenuItem(item.FileName);
+					ImGui.PopID();
+					if (!clicked)
 						continue;
 
 					var db = AssetDatabase.Instance;

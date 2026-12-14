@@ -287,14 +287,17 @@ namespace Voltage.Editor.Tools.Tilemap
 
 			if (Gui.BeginCombo("Layer", label))
 			{
-				foreach (var map in maps)
+				for (var i = 0; i < maps.Count; i++)
 				{
+					var map = maps[i];
 					if (map.Entity == null)
 						continue;
 
 					var selected = ReferenceEquals(map, tool.Target);
+					ImGui.PushID(i);
 					if (Gui.Selectable(map.Entity.Name, selected))
 						SelectLayer(tool, map);
+					ImGui.PopID();
 
 					if (selected)
 						ImGui.SetItemDefaultFocus();
