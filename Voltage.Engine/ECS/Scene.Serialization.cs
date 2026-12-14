@@ -57,14 +57,13 @@ namespace Voltage
 					return null;
 				}
 
-				// A newer build's envelope fields are dropped on the next save. Component data survives
-				// verbatim, but the scene's own settings do not.
+				// A newer build's envelope fields, and component fields this build does not know, are dropped on the next save.
 				if (sceneData.IsFromNewerBuild)
 				{
 					Debug.Warn(
 						$"'{Path.GetFileName(scenePath)}' was written by a newer Voltage build " +
 						$"(scene format {sceneData.FormatVersion}, this build reads {Data.SceneData.CurrentFormatVersion}). " +
-						"Saving it here may drop scene settings this build does not understand.");
+						"Saving it here may drop scene settings or component data this build does not understand.");
 				}
 
 				var scene = new Scene();
@@ -440,7 +439,7 @@ namespace Voltage
 				var sceneData = BuildSceneData();
 				sceneData.FilePath = scenePath;
 				sceneData.ModifiedAt = DateTime.Now;
-				sceneData.FormatVersion = Data.SceneData.CurrentFormatVersion;
+				sceneData.FormatVersion = sceneData.RequiredFormatVersion();
 
 				var jsonSettings = new Voltage.Persistence.JsonSettings
 				{

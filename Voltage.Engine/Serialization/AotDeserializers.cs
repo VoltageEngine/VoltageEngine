@@ -34,6 +34,7 @@ namespace Voltage.Serialization
 					case "OrientationValues": data.OrientationValues = r.ReadArray(x => (byte)x.ReadInt()); break;
 					case "CollisionCoords": data.CollisionCoords = r.ReadArray(x => x.ReadInt()); break;
 					case "CollisionData": data.CollisionData = r.ReadArray(x => x.ReadString()); break;
+					case "FreeTiles": data.FreeTiles = r.ReadArray(x => x.ReadString()); break;
 					case "PhysicsLayer": data.PhysicsLayer = r.ReadInt(); break;
 					case "CollidesWithLayers": data.CollidesWithLayers = r.ReadInt(); break;
 					case "IsTrigger": data.IsTrigger = r.ReadBool(); break;

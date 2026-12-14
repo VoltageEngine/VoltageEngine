@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Voltage.DeferredLighting;
 using Voltage.Materials;
+using Voltage.Persistence;
 using Voltage.Serialization;
 using Voltage.Tilesets;
 
@@ -28,6 +29,7 @@ namespace Voltage
 				_tileset = null;
 				_tilesetResolved = false;
 				_areBoundsDirty = true;
+				_freeShapesDirty = true;
 
 				ApplyDeferredMaterial();
 			}
@@ -116,6 +118,10 @@ namespace Voltage
 
 			/// <summary>RLE collision bitmask (0/1), one string per chunk.</summary>
 			public string[] CollisionData = Array.Empty<string>();
+
+			/// <summary>Off-grid tiles in draw order, one "x,y,tile,orientation,solid" entry each. Omitted while empty.</summary>
+			[JsonOmitEmpty]
+			public string[] FreeTiles = Array.Empty<string>();
 
 			public int PhysicsLayer = 1 << 0;
 			public int CollidesWithLayers = Physics.AllLayers;
@@ -220,6 +226,7 @@ namespace Voltage
 			data.OrientationValues = Array.Empty<byte>();
 			data.CollisionCoords = Array.Empty<int>();
 			data.CollisionData = Array.Empty<string>();
+			data.FreeTiles = Array.Empty<string>();
 		}
 
 		/// <summary>Whether re-encoding reproduced what was loaded. Anchored on the loaded data, not runtime state, which would agree with itself if decoding dropped every cell.</summary>
@@ -262,7 +269,8 @@ namespace Voltage
 			// Presence and count only: what matters is that a group with content did not come back empty.
 			return SameGroupSize(original.StackTiles, probe.StackTiles)
 			       && SameGroupSize(original.OrientationValues, probe.OrientationValues)
-			       && SameGroupSize(original.CollisionData, probe.CollisionData);
+			       && SameGroupSize(original.CollisionData, probe.CollisionData)
+			       && SameGroupSize(original.FreeTiles, probe.FreeTiles);
 		}
 
 		/// <summary>Both empty, or both carrying something. Collision regroups on write, so counts can differ.</summary>
@@ -276,12 +284,26 @@ namespace Voltage
 				if (_areBoundsDirty)
 				{
 					EnsureExtents();
+					var hasFree = TryGetFreeExtents(out var free);
 
-					if (!_hasTiles)
+					if (!_hasTiles && !hasFree)
 					{
 						// An empty layer still needs a non-degenerate box so it stays pickable in the editor.
 						_bounds.CalculateBounds(Entity.Transform.Position, _localOffset, Vector2.Zero,
 							Entity.Transform.Scale, Entity.Transform.Rotation, TileWidth, TileHeight);
+					}
+					else if (hasFree)
+					{
+						if (_hasTiles)
+						{
+							var tw = TileWidth;
+							var th = TileHeight;
+							free = RectangleF.Union(free, new RectangleF(_minTileX * tw, _minTileY * th,
+								(_maxTileX - _minTileX + 1) * tw, (_maxTileY - _minTileY + 1) * th));
+						}
+
+						_bounds.CalculateBounds(Entity.Transform.Position, _localOffset, -free.Location,
+							Entity.Transform.Scale, Entity.Transform.Rotation, free.Width, free.Height);
 					}
 					else
 					{
@@ -356,6 +378,7 @@ namespace Voltage
 			_tileset = null;
 			_tilesetResolved = false;
 			_areBoundsDirty = true;
+			_freeShapesDirty = true;
 			ApplyDeferredMaterial();
 		}
 
@@ -511,6 +534,7 @@ namespace Voltage
 
 		public void EraseTile(int tileX, int tileY) => SetTile(tileX, tileY, -1);
 
+		/// <summary>Empties every cell and removes every free tile.</summary>
 		public void ClearAllTiles()
 		{
 			_chunks.Clear();
@@ -520,6 +544,7 @@ namespace Voltage
 			_hasTiles = false;
 			_extentsDirty = false;
 			_areBoundsDirty = true;
+			ClearFreeTiles();
 		}
 
 		/// <summary>Every painted cell, as (tileX, tileY, tileIndex).</summary>
@@ -685,7 +710,7 @@ namespace Voltage
 		public override void Render(Batcher batcher, Camera camera)
 		{
 			var tileset = ResolvedTileset;
-			if (tileset?.Texture == null || _chunks.Count == 0)
+			if (tileset?.Texture == null || (_chunks.Count == 0 && _freeTiles.Count == 0 && !HasLiveGhost))
 				return;
 
 			var t = Entity.Transform;
@@ -707,6 +732,23 @@ namespace Voltage
 			var animated = tileset.HasAnimations;
 			var animTime = animated ? Voltage.Utils.Time.TotalTime : 0f;
 
+			if (_chunks.Count > 0)
+				DrawChunks(batcher, xform, cameraBounds, tw, th, tileset, animated, animTime,
+					texture, rects, rectCount, color, rotation, scale, layerDepth);
+
+			if (_freeTiles.Count > 0)
+				DrawFreeTiles(batcher, xform, cameraBounds, tw, th, tileset, animated, animTime,
+					texture, rects, rectCount, color, rotation, scale, layerDepth);
+
+			if (HasLiveGhost)
+				DrawGhostTiles(batcher, xform, tw, th, tileset, animated, animTime, texture, rects, rotation, scale,
+					layerDepth);
+		}
+
+		private void DrawChunks(Batcher batcher, in TileTransform xform, RectangleF cameraBounds, int tw, int th,
+			TilesetRuntime tileset, bool animated, float animTime, Texture2D texture, Rectangle[] rects, int rectCount,
+			Color color, float rotation, Vector2 scale, float layerDepth)
+		{
 			if (rotation != 0f)
 			{
 				// Rotated maps have no axis-aligned tile range, so test every chunk.
@@ -715,7 +757,7 @@ namespace Voltage
 					var baseX = (int)(key >> 32) * ChunkSize;
 					var baseY = (int)(uint)key * ChunkSize;
 
-					if (!ChunkIntersectsCamera(xform, baseX, baseY, tw, th, cameraBounds))
+					if (!LocalBoxIntersectsCamera(xform, baseX * tw, baseY * th, ChunkSize * tw, ChunkSize * th, cameraBounds))
 						continue;
 
 					DrawChunk(batcher, xform, chunk, baseX, baseY, tw, th,
@@ -792,7 +834,7 @@ namespace Voltage
 
 					var baseFrame = animated ? tileset.ResolveFrame(tileIndex, animTime) : tileIndex;
 					if ((uint)baseFrame < (uint)rectCount)
-						DrawTile(batcher, texture, rects[baseFrame], world, xform, tileX, tileY, tw, th,
+						DrawTile(batcher, texture, rects[baseFrame], world, xform, tileX * tw, tileY * th, tw, th,
 							color, rotation, scale, orientation, layerDepth);
 
 					if (!hasStacks || !_stacks.TryGetValue(CellKey(tileX, tileY), out var stack))
@@ -804,20 +846,20 @@ namespace Voltage
 						if ((uint)stacked >= (uint)rectCount)
 							continue;
 
-						DrawTile(batcher, texture, rects[stacked], world, xform, tileX, tileY, tw, th,
+						DrawTile(batcher, texture, rects[stacked], world, xform, tileX * tw, tileY * th, tw, th,
 							color, rotation, scale, orientation, layerDepth);
 					}
 				}
 			}
 		}
 
-		private static bool ChunkIntersectsCamera(in TileTransform xform, int baseX, int baseY, int tw, int th,
+		private static bool LocalBoxIntersectsCamera(in TileTransform xform, float x, float y, float w, float h,
 			RectangleF cameraBounds)
 		{
-			var a = xform.ToWorld(baseX * tw, baseY * th);
-			var b = xform.ToWorld((baseX + ChunkSize) * tw, baseY * th);
-			var c = xform.ToWorld(baseX * tw, (baseY + ChunkSize) * th);
-			var d = xform.ToWorld((baseX + ChunkSize) * tw, (baseY + ChunkSize) * th);
+			var a = xform.ToWorld(x, y);
+			var b = xform.ToWorld(x + w, y);
+			var c = xform.ToWorld(x, y + h);
+			var d = xform.ToWorld(x + w, y + h);
 
 			var minX = Math.Min(Math.Min(a.X, b.X), Math.Min(c.X, d.X));
 			var minY = Math.Min(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y));
@@ -922,6 +964,7 @@ namespace Voltage
 			SaveStacksTo(data);
 			SaveOrientationTo(data);
 			SaveCollisionTo(data);
+			SaveFreeTilesTo(data);
 		}
 
 		private void SaveStacksTo(TilemapRendererComponentData data)
@@ -995,6 +1038,7 @@ namespace Voltage
 			LoadStacksFrom(data);
 			LoadOrientationFrom(data);
 			LoadCollisionFrom(data);
+			LoadFreeTilesFrom(data);
 
 			RecomputeExtents();
 			_extentsDirty = false;

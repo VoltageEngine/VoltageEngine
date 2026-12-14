@@ -42,7 +42,23 @@ ground.RebuildColliders();
 
 `RebuildColliders` turns the mask into colliders: plain box cells merge into as few rectangles as possible (`GetCollisionRects()` returns them), while slope, circle, custom-polygon and one-way tiles from the tileset become individual colliders. The layer's `PhysicsLayer`, `CollidesWithLayers` and `IsTrigger` apply to all of them, and with `AutoBuildColliders` on they rebuild when the scene starts or the entity moves. The colliders are registered directly with the physics system rather than as components, so they work with `Mover`, `Physics.Linecast` and every other query. See [Collisions](../physics/collisions.md).
 
-The gateway's `tilemap.*` commands (paint, fill, erase, collision, generate collision) let scripts and agents edit layers too.
+### Free tiles
+
+A layer can also hold free tiles: off-grid tiles at layer-local pixel positions, drawn above its grid tiles in list order (index 0 at the bottom) with the same tileset, material and animation. They are kept in a spatial index, so drawing and picking only visit the tiles near the camera or the point.
+
+```csharp
+int index = ground.AddFreeTile(new TilemapRenderer.FreeTile(x: 37, y: -5, tile: 12,
+	orientation: TilemapRenderer.MakeOrientation(1, false, false), solid: true));
+
+var tile = ground.GetFreeTile(index);
+ground.SetFreeTile(index, tile.WithPosition(tile.X + 4, tile.Y));
+int top = ground.FindFreeTileAt(ground.WorldToLocalTileSpace(worldPoint));   // -1 when none
+ground.RemoveFreeTileAt(index);
+```
+
+`FreeTiles`, `FreeTileCount`, `InsertFreeTile`, `ClearFreeTiles`, `FindFreeTiles(rect, list)` and `GetFreeTileRect(tile)` cover the rest. Removing or inserting shifts the indices above it, and `FreeTileRevision` changes whenever that happens. A free tile with `Solid` set gets a collider from its tile's collision shape in the tileset, turned with the tile; boxes that touch edge to edge merge, and `GetFreeTileShapes()` returns what `RebuildColliders` will build. Call `RebuildColliders` after changing solid free tiles at runtime. Positions stay within ±`MaxFreeTilePixel` (2^24, about 16.7 million) pixels, where every tile corner is exact in float; a saved entry outside that, or one that does not parse, is skipped on load with one warning.
+
+The gateway's `tilemap.*` commands (paint, fill, erase, collision, generate collision, and `tilemap.free.*` for free tiles) let scripts and agents edit layers too.
 
 ## Tiled maps
 

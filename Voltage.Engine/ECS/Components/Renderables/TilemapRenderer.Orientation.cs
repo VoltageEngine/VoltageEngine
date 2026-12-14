@@ -46,7 +46,7 @@ namespace Voltage
 		// Draws one tile. Orientation 0 keeps the plain top-left draw; an oriented tile is drawn about its centre
 		// (origin at the tile's mid-point) so 90° rotations pivot in place, composing with the entity rotation.
 		private void DrawTile(Batcher batcher, Texture2D texture, Rectangle source, Vector2 world,
-			in TileTransform xform, int tileX, int tileY, int tw, int th, Color color, float rotation, Vector2 scale,
+			in TileTransform xform, float localX, float localY, int tw, int th, Color color, float rotation, Vector2 scale,
 			byte orientation, float layerDepth)
 		{
 			if (orientation == 0)
@@ -58,7 +58,7 @@ namespace Voltage
 
 			DecodeOrientation(orientation, out var quarterTurns, out var effects);
 
-			var centre = xform.ToWorld(tileX * tw + tw * 0.5f, tileY * th + th * 0.5f);
+			var centre = xform.ToWorld(localX + tw * 0.5f, localY + th * 0.5f);
 			var origin = new Vector2(source.Width * 0.5f, source.Height * 0.5f);
 
 			batcher.Draw(texture, centre, source, color,

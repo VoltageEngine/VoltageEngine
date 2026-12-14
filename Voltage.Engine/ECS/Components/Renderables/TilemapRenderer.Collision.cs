@@ -180,7 +180,7 @@ namespace Voltage
 		{
 			RemoveColliders();
 
-			if (Entity == null || _collisionCells.Count == 0)
+			if (Entity == null || (_collisionCells.Count == 0 && _solidFreeTileCount == 0))
 				return;
 
 			var tw = TileWidth;
@@ -248,6 +248,8 @@ namespace Voltage
 				result.Add(collider);
 			}
 
+			AddFreeTileColliders(result);
+
 			_colliders = result.ToArray();
 			foreach (var c in _colliders)
 				Physics.AddCollider(c);
@@ -279,13 +281,15 @@ namespace Voltage
 			return info.CollisionShape;
 		}
 
-		// The tile's named custom collider denormalised to entity-local pixels (points are stored 0..1), or null.
-		private Vector2[] CustomPoints(TilesetAsset tileset, int x, int y, Vector2 originPx, int tw, int th)
+		private Vector2[] CustomPoints(TilesetAsset tileset, int x, int y, Vector2 originPx, int tw, int th) =>
+			CustomPoints(tileset, GetBaseTile(x, y), originPx, tw, th);
+
+		// A tile's named custom collider denormalised to pixels from an origin (points are stored 0..1), or null.
+		private static Vector2[] CustomPoints(TilesetAsset tileset, int tile, Vector2 originPx, float tw, float th)
 		{
 			if (tileset == null)
 				return null;
 
-			var tile = GetBaseTile(x, y);
 			var info = tile >= 0 ? tileset.GetTileInfo(tile) : null;
 			var custom = tileset.GetCustomCollider(info?.CustomColliderName);
 			if (custom?.Points == null || custom.Points.Count < 3)
@@ -297,7 +301,8 @@ namespace Voltage
 
 			// Reject a degenerate (near-zero-area / collinear) polygon: it would give the physics a NaN centre and
 			// bad SAT axes rather than a real collider.
-			if (Math.Abs(PolygonArea(pts)) < 0.5f)
+			var area = PolygonArea(pts);
+			if (!float.IsFinite(area) || Math.Abs(area) < 0.5f)
 				return null;
 
 			return pts;

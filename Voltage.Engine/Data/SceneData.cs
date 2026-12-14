@@ -16,10 +16,10 @@ public class SceneData
 	#region Scene Metadata
 
 	/// <summary>
-	/// Version of the scene file envelope itself - not of the components inside it, which carry their own
-	/// stable ids.
+	/// Version of the scene file envelope. Components carry their own stable ids, but a component feature
+	/// that older builds would drop without noticing, such as free tiles, also raises it (see <see cref="RequiredFormatVersion"/>).
 	///
-	/// <para>Bump only when the shape of this file changes in a way older code cannot read. A file written
+	/// <para>Bump only when older code cannot read this file, or would silently lose part of it. A file written
 	/// before this field existed deserializes as 0, which is how a pre-versioning scene is recognised.
 	/// It cannot be added retroactively, which is why it is here before it is needed: without it, the
 	/// first breaking envelope change has no way to tell an old file from a new one, and nowhere to hang
@@ -32,8 +32,30 @@ public class SceneData
 	/// </remarks>
 	public int FormatVersion;
 
-	/// <summary>Envelope version this build writes.</summary>
-	public const int CurrentFormatVersion = 1;
+	/// <summary>Envelope version for scenes that use nothing newer.</summary>
+	public const int BaseFormatVersion = 1;
+
+	/// <summary>Envelope version for scenes with free tiles, so builds without them warn on load.</summary>
+	public const int FreeTilesFormatVersion = 2;
+
+	/// <summary>Newest envelope version this build reads.</summary>
+	public const int CurrentFormatVersion = FreeTilesFormatVersion;
+
+	/// <summary>Lowest version that describes this scene, so scenes without newer features are written exactly as before.</summary>
+	public int RequiredFormatVersion()
+	{
+		foreach (var entity in Entities)
+		{
+			var components = entity.EntityData?.ComponentDataList;
+			if (components == null) continue;
+			foreach (var entry in components)
+			{
+				if (entry.Json != null && entry.Json.Contains("\"FreeTiles\"", StringComparison.Ordinal))
+					return FreeTilesFormatVersion;
+			}
+		}
+		return BaseFormatVersion;
+	}
 
 	/// <summary>Written before <see cref="FormatVersion"/> existed.</summary>
 	public bool IsPreVersioned => FormatVersion <= 0;
