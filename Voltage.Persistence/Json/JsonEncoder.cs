@@ -209,11 +209,15 @@ namespace Voltage.Persistence
 
 			foreach (var field in _cacheResolver.GetEncodableFieldsForType(type))
 			{
+				var fieldValue = field.GetValue(value);
+				if (fieldValue is null or System.Collections.ICollection { Count: 0 } &&
+				    field.IsDefined(typeof(JsonOmitEmptyAttribute), false))
+					continue;
+
 				WriteValueDelimiter();
 				EncodeString(field.Name);
 				AppendColon();
 
-				var fieldValue = field.GetValue(value);
 				bool forceTypeHintForField = false;
 				if(fieldValue != null && _settings.TypeNameHandling == TypeNameHandling.Auto)
 					if(field.FieldType != fieldValue.GetType())

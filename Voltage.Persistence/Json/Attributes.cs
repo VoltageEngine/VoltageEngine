@@ -19,6 +19,12 @@ namespace Voltage.Persistence
 	{
 	}
 
+	/// <summary>Leaves the member out of the output while it is null or an empty collection, so adding it does not change files that never use it.</summary>
+	[AttributeUsage(AttributeTargets.Field)]
+	public sealed class JsonOmitEmptyAttribute : Attribute
+	{
+	}
+
 	/// <summary>
 	/// Mark methods to be called before an object is encoded.
 	/// </summary>
