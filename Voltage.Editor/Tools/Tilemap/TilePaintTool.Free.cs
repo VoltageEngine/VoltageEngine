@@ -20,7 +20,7 @@ namespace Voltage.Editor.Tools.Tilemap
 
 		private bool _freePlacement;
 
-		/// <summary>Brush, eraser, picker, select and collision work on off-grid tiles at pixel positions instead of cells.</summary>
+		/// <summary>Brush, eraser, picker and collision work on off-grid tiles at pixel positions instead of cells. Select always takes both.</summary>
 		public bool FreePlacement
 		{
 			get => _freePlacement;
@@ -30,7 +30,6 @@ namespace Voltage.Editor.Tools.Tilemap
 					return;
 
 				CommitPendingStroke();
-				ClearTileSelection();
 				_freePlacement = value;
 			}
 		}
@@ -57,11 +56,6 @@ namespace Voltage.Editor.Tools.Tilemap
 		private readonly List<int> _freeSelected = new();
 		private readonly List<int> _freeScratch = new();
 		private int _freeSelectedRevision;
-		private bool _isFreeMarqueeing;
-		private bool _freeMarqueeAdditive;
-		private Vector2 _freeMarqueeAnchor;
-		private bool _isFreeMoving;
-		private Vector2 _freeGrab;
 
 		public bool HasFreeSelection
 		{
@@ -88,7 +82,7 @@ namespace Voltage.Editor.Tools.Tilemap
 		}
 
 		private bool UsesFreePlacement => FreePlacement &&
-			(Tool is TileTool.Brush or TileTool.Eraser or TileTool.Picker or TileTool.Select);
+			(Tool is TileTool.Brush or TileTool.Eraser or TileTool.Picker);
 
 		private void UpdateFree(Vector2 worldMouse, Point cell, bool eraseModifier)
 		{
@@ -96,10 +90,6 @@ namespace Voltage.Editor.Tools.Tilemap
 
 			switch (Tool)
 			{
-				case TileTool.Select:
-					UpdateFreeSelect(local);
-					break;
-
 				case TileTool.Picker:
 					UpdateFreePicker(local, cell);
 					break;
@@ -352,32 +342,17 @@ namespace Voltage.Editor.Tools.Tilemap
 			_isFreeStroking = false;
 		}
 
-		// Pushes _freeOps (already applied) as one undo step. selected: indices to reselect after undo and redo, or null.
-		private void PushFreeUndo(string description, List<int> selected)
+		// Wraps _freeOps (already applied) as an undo action and empties the list. restore: reselects after undo (false) and redo (true).
+		private FreeTileUndoAction MakeFreeUndo(string description, Action<bool> restore)
 		{
 			FreeTileUndoAction.Finish(Target, _freeOps);
-
-			Action<bool> restore = null;
-			if (selected != null)
-			{
-				var map = Target;
-				restore = redo =>
-				{
-					if (!ReferenceEquals(Target, map))
-						return;
-
-					CancelSelectionGesture();
-					_freeSelected.Clear();
-					_freeSelected.AddRange(selected);
-
-					_freeSelectedRevision = map.FreeTileRevision;
-				};
-			}
-
-			EditorChangeTracker.PushUndo(new FreeTileUndoAction(Target, _freeOps, description, restore),
-				Target.Entity, description);
+			var action = new FreeTileUndoAction(Target, _freeOps, description, restore);
 			_freeOps.Clear();
+			return action;
 		}
+
+		private void PushFreeUndo(string description, Action<bool> restore) =>
+			EditorChangeTracker.PushUndo(MakeFreeUndo(description, restore), Target.Entity, description);
 
 		#endregion
 
@@ -389,12 +364,7 @@ namespace Voltage.Editor.Tools.Tilemap
 				_freeSelected.Clear();
 		}
 
-		private void ClearFreeSelection()
-		{
-			_freeSelected.Clear();
-			_isFreeMarqueeing = false;
-			_isFreeMoving = false;
-		}
+		private void ClearFreeSelection() => _freeSelected.Clear();
 
 		private bool IsFreeSelected(int index) => _freeSelected.BinarySearch(index) >= 0;
 
@@ -408,85 +378,11 @@ namespace Voltage.Editor.Tools.Tilemap
 			return hit >= 0 && IsFreeSelected(hit);
 		}
 
-		/// <summary>Marquee-select free tiles in pixels, click one to select it, drag the selection to move it by the snap step.</summary>
-		private void UpdateFreeSelect(Vector2 local)
-		{
-			ValidateFreeSelection();
-			if (Target?.Entity == null)
-				return;
-
-			if (_isFreeMoving)
-			{
-				var offset = new Point(SnapPixel(local.X - _freeGrab.X), SnapPixel(local.Y - _freeGrab.Y));
-
-				_freeGhost.Clear();
-				foreach (var index in _freeSelected)
-				{
-					var tile = Target.GetFreeTile(index);
-					var moved = tile.WithPosition(tile.X + offset.X, tile.Y + offset.Y);
-					_freeGhost.Add(moved);
-					DrawLocalRect(Target.GetFreeTileRect(moved), MoveColor);
-				}
-
-				Target.ShowFreeTileGhost(_freeGhost, Color.White * 0.6f);
-
-				if (!Input.LeftMouseButtonReleased)
-					return;
-
-				_isFreeMoving = false;
-				if (offset != Point.Zero)
-					MoveFreeSelection(offset);
-
-				return;
-			}
-
-			foreach (var index in _freeSelected)
-				DrawLocalRect(Target.GetFreeTileRect(Target.GetFreeTile(index)), SelectColor);
-
-			if (_isFreeMarqueeing)
-			{
-				var box = LocalBox(_freeMarqueeAnchor, local);
-				DrawLocalRect(box, SelectColor);
-
-				if (!Input.LeftMouseButtonReleased)
-					return;
-
-				_isFreeMarqueeing = false;
-				SelectFreeRegion(box, _freeMarqueeAdditive);
-				return;
-			}
-
-			var hit = Target.FindFreeTileAt(local);
-			if (hit >= 0)
-				DrawLocalRect(Target.GetFreeTileRect(Target.GetFreeTile(hit)), HighlightColor);
-
-			if (!Input.LeftMouseButtonPressed)
-				return;
-
-			var io = ImGui.GetIO();
-			var additive = io.KeyCtrl || io.KeySuper || io.KeyShift;
-
-			if (!additive && hit >= 0)
-			{
-				if (!IsFreeSelected(hit))
-				{
-					_freeSelected.Clear();
-					_freeSelected.Add(hit);
-					_freeSelectedRevision = Target.FreeTileRevision;
-				}
-
-				_isFreeMoving = true;
-				_freeGrab = local;
-				return;
-			}
-
-			_isFreeMarqueeing = true;
-			_freeMarqueeAdditive = additive;
-			_freeMarqueeAnchor = local;
-		}
-
-		/// <summary>Selects the free tiles overlapping a layer-local pixel box. A box under a pixel across selects only the topmost tile there.</summary>
-		public void SelectFreeRegion(RectangleF box, bool additive = false)
+		/// <summary>
+		/// Selects the free tiles a layer-local pixel box covers by at least <paramref name="minCoverage"/> of their area
+		/// (0 = any overlap). A box under a pixel across selects only the topmost tile there.
+		/// </summary>
+		public void SelectFreeRegion(RectangleF box, bool additive = false, float minCoverage = 0f)
 		{
 			ValidateFreeSelection();
 			if (!additive)
@@ -507,8 +403,14 @@ namespace Voltage.Editor.Tools.Tilemap
 				Target.FindFreeTiles(box, _freeScratch);
 			}
 
+			// A click has no area to cover, so it always takes its hit.
+			var byCoverage = minCoverage > 0f && (box.Width >= 1f || box.Height >= 1f);
+
 			foreach (var index in _freeScratch)
 			{
+				if (byCoverage && Coverage(Target.GetFreeTileRect(Target.GetFreeTile(index)), box) < minCoverage)
+					continue;
+
 				var at = _freeSelected.BinarySearch(index);
 				if (at < 0)
 					_freeSelected.Insert(~at, index);
@@ -523,6 +425,14 @@ namespace Voltage.Editor.Tools.Tilemap
 			if (offset == Point.Zero || !HasFreeSelection)
 				return false;
 
+			ShiftFreeSelection(offset);
+			PushFreeUndo($"Move {_freeSelected.Count} free tiles", RestoreFree(new List<int>(_freeSelected), new List<int>(_freeSelected)));
+			return true;
+		}
+
+		// Moves the selected free tiles and records the ops; the caller wraps them in an undo step.
+		private void ShiftFreeSelection(Point offset)
+		{
 			foreach (var index in _freeSelected)
 			{
 				var before = Target.GetFreeTile(index);
@@ -530,9 +440,6 @@ namespace Voltage.Editor.Tools.Tilemap
 				Target.SetFreeTile(index, after);
 				_freeOps.Add(Op.Replace(index, before, after));
 			}
-
-			PushFreeUndo($"Move {_freeSelected.Count} free tiles", new List<int>(_freeSelected));
-			return true;
 		}
 
 		/// <summary>Turns the selected free tiles about the centre of their bounds, each tile turning with them.</summary>
@@ -571,44 +478,11 @@ namespace Voltage.Editor.Tools.Tilemap
 				_freeOps.Add(Op.Replace(index, before, after));
 			}
 
-			PushFreeUndo($"Rotate {_freeSelected.Count} free tiles", new List<int>(_freeSelected));
+			PushFreeUndo($"Rotate {_freeSelected.Count} free tiles", RestoreFree(new List<int>(_freeSelected), new List<int>(_freeSelected)));
 		}
 
-		/// <summary>Removes every selected free tile, as one undo step that brings the selection back.</summary>
-		public void DeleteFreeSelection()
-		{
-			if (!HasFreeSelection)
-				return;
-
-			// Highest index first, so the lower indices stay valid and undo re-inserts them in order.
-			for (var i = _freeSelected.Count - 1; i >= 0; i--)
-			{
-				var index = _freeSelected[i];
-				_freeOps.Add(Op.Remove(index, Target.GetFreeTile(index)));
-				Target.RemoveFreeTileAt(index);
-			}
-
-			var selected = new List<int>(_freeSelected);
-			var map = Target;
-			FreeTileUndoAction.Finish(Target, _freeOps);
-
-			var description = $"Delete {selected.Count} free tiles";
-			EditorChangeTracker.PushUndo(new FreeTileUndoAction(Target, _freeOps, description, redo =>
-			{
-				if (!ReferenceEquals(Target, map))
-					return;
-
-				CancelSelectionGesture();
-				_freeSelected.Clear();
-				if (!redo)
-					_freeSelected.AddRange(selected);
-
-				_freeSelectedRevision = map.FreeTileRevision;
-			}), Target.Entity, description);
-
-			_freeOps.Clear();
-			_freeSelected.Clear();
-		}
+		/// <summary>Removes the selection. Same as <see cref="DeleteSelection()"/>, kept for callers that only deal in free tiles.</summary>
+		public void DeleteFreeSelection() => DeleteSelection();
 
 		#endregion
 

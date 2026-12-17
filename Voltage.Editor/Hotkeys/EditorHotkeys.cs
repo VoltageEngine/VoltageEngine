@@ -56,6 +56,10 @@ namespace Voltage.Editor.Hotkeys
 		public const string TileFlipY = "TilePalette.FlipY";
 		public const string TileFreePlacement = "TilePalette.FreePlacement";
 		public const string TileStackWhileDragging = "TilePalette.StackWhileDragging";
+		public const string TileCopy = "TilePalette.Copy";
+		public const string TileCut = "TilePalette.Cut";
+		public const string TilePaste = "TilePalette.Paste";
+		public const string TileDuplicate = "TilePalette.Duplicate";
 
 		private static readonly List<HotkeyAction> _actions = new();
 		private static readonly Dictionary<string, HotkeyAction> _byId = new(StringComparer.Ordinal);
@@ -131,6 +135,15 @@ namespace Voltage.Editor.Hotkeys
 			Register(TileStackWhileDragging, CategoryTilePalette, "Stack While Dragging",
 				"Let a brush drag overlap stamps instead of stepping by the stamp size.",
 				new HotkeyBinding(ImGuiKey.G));
+			Register(TileCopy, CategoryTilePalette, "Copy Tiles", "Copy the selection.",
+				new HotkeyBinding(ImGuiKey.C, ctrl: true));
+			Register(TileCut, CategoryTilePalette, "Cut Tiles", "Copy the selection and remove it.",
+				new HotkeyBinding(ImGuiKey.X, ctrl: true));
+			Register(TilePaste, CategoryTilePalette, "Paste Tiles", "Place the copied tiles with a click in the game view.",
+				new HotkeyBinding(ImGuiKey.V, ctrl: true));
+			Register(TileDuplicate, CategoryTilePalette, "Duplicate Tiles",
+				"Place a copy of the selection with a click in the game view.",
+				new HotkeyBinding(ImGuiKey.D, ctrl: true));
 		}
 
 		private static void Register(string id, string category, string label, string tooltip,

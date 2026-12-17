@@ -124,7 +124,12 @@ namespace Voltage.Editor.Gizmos
 
 			// Delete works wherever the tile cursor is active, not only with the palette focused.
 			if (Core.IsEditMode && SelectionMode == CursorSelectionMode.TilePaint)
-				tilePaintTool.UpdateSelectionHotkeys();
+			{
+				// Arrows stay with the game view: in the palette they belong to keyboard navigation.
+				var clipboardKeys = Voltage.Editor.Tools.Tilemap.TilePaintTool.ClipboardKeysActive(true, true,
+					_imGuiManager.IsGameWindowFocused, _imGuiManager.IsTilePaletteFocused, ImGui.GetIO().WantTextInput);
+				tilePaintTool.UpdateSelectionHotkeys(clipboardKeys, clipboardKeys && _imGuiManager.IsGameWindowFocused);
+			}
 
 			// Drawn regardless of cursor position: tying it to viewport hover made it vanish whenever the mouse
 			// moved onto the Tile Palette (including to change its colour).

@@ -1169,14 +1169,15 @@ namespace Voltage.Editor.Tools.Tilemap
 			DrawToolButton(tool, TileTool.Picker, "Pick",
 				"Pick the tile under the cursor into the palette. With free placement on, a free tile wins over the grid tile beneath it.");
 			ImGui.SameLine();
-			DrawToolButton(tool, TileTool.Select, "Scene Select",
-				"Marquee placed tiles in the game view, then drag to move them a whole number of cells. " +
-				"Ctrl or Shift adds another box. Tiles and their collision move together. " +
-				"With free placement on, it selects and moves free tiles in pixels instead.");
+			DrawToolButton(tool, TileTool.Select, "Select",
+				"Drag a box in the game view to select the placed tiles it covers, grid cells and free tiles alike, " +
+				"then drag the selection to move it. Ctrl or Shift adds another box. Tiles and their collision " +
+				"move together. Copy, cut, paste and duplicate work on the selection.");
 
 			DrawOptionToggle("Free placement", tool.FreePlacement, () => tool.FreePlacement = !tool.FreePlacement,
 				$"Place tiles off the grid, at the cursor in pixels. Hotkey: {HotkeyOrUnbound(EditorHotkeys.TileFreePlacement)}\n\n" +
-				"Brush, Eraser, Pick and Scene Select work on free tiles; Rect and Fill stay on the grid.\n" +
+				"Brush, Eraser and Pick work on free tiles; Rect and Fill stay on the grid. Select\n" +
+				"always takes grid cells and free tiles together.\n" +
 				"Free tiles draw above the layer's grid tiles, newest on top. In Collision mode the brush\n" +
 				"turns a free tile's collision on and the eraser turns it off.");
 
@@ -1235,94 +1236,86 @@ namespace Voltage.Editor.Tools.Tilemap
 			{
 				ImGuiSafe.SetTooltipSafe(
 					"On: clicking a tile in the game view switches to the frontmost visible layer that has a tile there.\n" +
-					"Off: Scene Select stays on the layer chosen in the palette, for work behind other artwork.");
+					"Off: Select stays on the layer chosen in the palette, for work behind other artwork.");
 			}
 
-			if (tool.FreePlacement)
-			{
-				DrawFreeSelectionControls(tool);
-				return;
-			}
-
-			ImGui.TextWrapped("Click-drag a tile to move. Ctrl/Cmd or Shift-drag adds a box.");
+			ImGui.TextWrapped("Drag a box to select the tiles it covers, then drag the selection to move it. Ctrl/Cmd or Shift-drag adds a box.");
 			ImGui.TextWrapped("Edits one layer. Turn picking off to work on the active layer.");
 			if (tool.SelectionMessage != null) ImGui.TextWrapped(tool.SelectionMessage);
-			if (!tool.HasTileSelection)
+
+			var hasSelection = tool.HasAnySelection;
+
+			if (hasSelection)
+			{
+				var cells = tool.SelectedCellCount;
+				var free = tool.SelectedFreeTileCount;
+				ImGui.TextDisabled(free == 0 ? $"{cells} cells selected"
+					: cells == 0 ? $"{free} free tiles selected"
+					: $"{cells} cells and {free} free tiles selected");
+			}
+			else
 			{
 				ImGui.TextDisabled("Drag in the game view to select placed tiles.");
-				return;
 			}
 
-			ImGui.TextDisabled($"{tool.SelectedCellCount} cells selected");
-			SameLineIfFits("Rot -");
+			// Paste needs no selection, so the row stays up; the rest grey out until something is selected.
+			ImGui.BeginDisabled(!hasSelection);
 
-			if (Gui.SmallButton("Rot -##seltiles"))
+			if (SelectionButton("Rot -", static () =>
+				    $"Rotate the selection 90 degrees left ({EditorHotkeys.Hint(EditorHotkeys.TileRotateLeft)}, palette focused).", false))
 				tool.RotateSelection(-1);
 
-			if (ImGui.IsItemHovered())
-				ImGuiSafe.SetTooltipSafe($"Rotate the selected tiles 90 degrees left ({EditorHotkeys.Hint(EditorHotkeys.TileRotateLeft)})");
-
-			SameLineIfFits("Rot +");
-
-			if (Gui.SmallButton("Rot +##seltiles"))
+			if (SelectionButton("Rot +", static () =>
+				    $"Rotate the selection 90 degrees right ({EditorHotkeys.Hint(EditorHotkeys.TileRotateRight)}, palette focused)."))
 				tool.RotateSelection(1);
 
-			if (ImGui.IsItemHovered())
-				ImGuiSafe.SetTooltipSafe($"Rotate the selected tiles 90 degrees right ({EditorHotkeys.Hint(EditorHotkeys.TileRotateRight)})");
-
-			SameLineIfFits("Delete");
-
-			if (Gui.SmallButton("Delete##seltiles"))
+			if (SelectionButton("Delete", static () =>
+				    "Clear the selected cells and their collision and remove the selected free tiles (Delete or Backspace)."))
 				tool.DeleteSelection();
 
-			if (ImGui.IsItemHovered())
-				ImGuiSafe.SetTooltipSafe("Clear the selected tiles and their collision (Delete or Backspace).");
-
-			SameLineIfFits("Deselect");
-
-			if (Gui.SmallButton("Deselect##seltiles"))
+			if (SelectionButton("Deselect", static () =>
+				    $"Drop the selection without changing any tile ({HotkeyOrUnbound(EditorHotkeys.Cancel)})."))
 				tool.ClearTileSelection();
+
+			if (SelectionButton("Copy", static () =>
+				    $"Copy the selection: tile stacks, orientation, collision and free tiles ({HotkeyOrUnbound(EditorHotkeys.TileCopy)})."))
+				tool.CopySelection();
+
+			if (SelectionButton("Cut", static () =>
+				    $"Copy the selection, then remove it, as one undo step ({HotkeyOrUnbound(EditorHotkeys.TileCut)})."))
+				tool.CutSelection();
+
+			if (SelectionButton("Duplicate", static () =>
+				    $"Pick up a copy of the selection: it follows the cursor and a click in the game view places it ({HotkeyOrUnbound(EditorHotkeys.TileDuplicate)}).\n" +
+				    "The clipboard is left alone."))
+				tool.DuplicateSelection();
+
+			ImGui.EndDisabled();
+
+			ImGui.BeginDisabled(!tool.CanPaste);
+
+			if (SelectionButton("Paste", tool.CanPaste
+				    ? static () =>
+					    $"Place the copied tiles: they follow the cursor and a click in the game view places them ({HotkeyOrUnbound(EditorHotkeys.TilePaste)}).\n" +
+					    "Pasted cells replace what is under them. Works on any layer with the same tileset and tile size."
+				    : static () => $"Nothing copied yet ({HotkeyOrUnbound(EditorHotkeys.TilePaste)})."))
+				tool.BeginPaste();
+
+			ImGui.EndDisabled();
 		}
 
-		private static void DrawFreeSelectionControls(TilePaintTool tool)
+		// The tooltip is built only while hovered, so an idle palette makes no strings.
+		private static bool SelectionButton(string label, Func<string> tooltip, bool sameLine = true)
 		{
-			ImGui.TextWrapped("Click a free tile or drag a box. Drag a selected tile to move it by the snap step.");
+			if (sameLine)
+				SameLineIfFits(label);
 
-			if (!tool.HasFreeSelection)
-			{
-				ImGui.TextDisabled("Drag in the game view to select free tiles.");
-				return;
-			}
+			var clicked = Gui.SmallButton($"{label}##seltiles");
 
-			ImGui.TextDisabled($"{tool.SelectedFreeTileCount} free tiles selected");
-			SameLineIfFits("Rot -");
+			if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+				ImGuiSafe.SetTooltipSafe(tooltip());
 
-			if (Gui.SmallButton("Rot -##selfree"))
-				tool.RotateFreeSelection(-1);
-
-			if (ImGui.IsItemHovered())
-				ImGuiSafe.SetTooltipSafe($"Rotate the selected free tiles 90 degrees left ({EditorHotkeys.Hint(EditorHotkeys.TileRotateLeft)})");
-
-			SameLineIfFits("Rot +");
-
-			if (Gui.SmallButton("Rot +##selfree"))
-				tool.RotateFreeSelection(1);
-
-			if (ImGui.IsItemHovered())
-				ImGuiSafe.SetTooltipSafe($"Rotate the selected free tiles 90 degrees right ({EditorHotkeys.Hint(EditorHotkeys.TileRotateRight)})");
-
-			SameLineIfFits("Delete");
-
-			if (Gui.SmallButton("Delete##selfree"))
-				tool.DeleteFreeSelection();
-
-			if (ImGui.IsItemHovered())
-				ImGuiSafe.SetTooltipSafe("Remove the selected free tiles (Delete or Backspace).");
-
-			SameLineIfFits("Deselect");
-
-			if (Gui.SmallButton("Deselect##selfree"))
-				tool.ClearTileSelection();
+			return clicked;
 		}
 
 		/// <summary>
@@ -1573,7 +1566,7 @@ namespace Voltage.Editor.Tools.Tilemap
 
 		private void DrawAtlas(TilePaintTool tool)
 		{
-			ImGui.TextWrapped("Palette source: choose a brush stamp here. Scene Select moves placed tiles.");
+			ImGui.TextWrapped("Palette source: choose a brush stamp here. The Select tool moves placed tiles.");
 			if (_tileset?.Texture == null || _atlasTextureId == IntPtr.Zero)
 				return;
 

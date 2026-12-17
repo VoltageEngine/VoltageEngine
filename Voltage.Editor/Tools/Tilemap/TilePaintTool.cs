@@ -54,7 +54,7 @@ namespace Voltage.Editor.Tools.Tilemap
 		public TileTool Tool
 		{
 			get => _tool;
-			set { if (_tool != value) CancelSelectionGesture(); _tool = value; }
+			set { if (_tool != value) { CancelSelectionGesture(); _floating = null; } _tool = value; }
 		}
 
 		public TileEditMode EditMode = TileEditMode.Tiles;
@@ -252,20 +252,18 @@ namespace Voltage.Editor.Tools.Tilemap
 				return;
 
 			// With a live tile selection the rotate keys turn the placed block instead of the brush.
-			var rotatesSelection = Tool == TileTool.Select && (FreePlacement ? HasFreeSelection : HasTileSelection);
+			var rotatesSelection = Tool == TileTool.Select && HasAnySelection;
 
 			if (EditorHotkeys.Pressed(EditorHotkeys.TileRotateLeft))
 			{
-				if (!rotatesSelection) RotateBrush(-1);
-				else if (FreePlacement) RotateFreeSelection(-1);
-				else RotateSelection(-1);
+				if (rotatesSelection) RotateSelection(-1);
+				else RotateBrush(-1);
 			}
 
 			if (EditorHotkeys.Pressed(EditorHotkeys.TileRotateRight))
 			{
-				if (!rotatesSelection) RotateBrush(1);
-				else if (FreePlacement) RotateFreeSelection(1);
-				else RotateSelection(1);
+				if (rotatesSelection) RotateSelection(1);
+				else RotateBrush(1);
 			}
 			if (EditorHotkeys.Pressed(EditorHotkeys.TileFlipX)) ToggleFlipX();
 			if (EditorHotkeys.Pressed(EditorHotkeys.TileFlipY)) ToggleFlipY();
@@ -334,9 +332,9 @@ namespace Voltage.Editor.Tools.Tilemap
 		{
 			IsHovering = false;
 			if (Tool == TileTool.Select && PickLayerInScene && Input.LeftMouseButtonPressed &&
-				!_isMovingSelection && !_isMarqueeing && !_isFreeMoving && !_isFreeMarqueeing &&
+				!_isMovingSelection && !_isMarqueeing && !IsPlacing &&
 				!ImGui.GetIO().KeyCtrl && !ImGui.GetIO().KeySuper && !ImGui.GetIO().KeyShift &&
-				!(FreePlacement ? IsOverFreeSelection(worldMouse) : IsCellSelected(WorldToCell(worldMouse))))
+				!IsOverSelection(worldMouse))
 			{
 				var picked = TilemapSceneUtils.PickTilemap(worldMouse);
 				if (picked != null) Target = picked;
@@ -356,10 +354,8 @@ namespace Voltage.Editor.Tools.Tilemap
 				DrawFreeCollisionOverlay();
 
 				// Select moves tiles and collision together, so it works in either edit mode.
-				if (Tool == TileTool.Select && FreePlacement)
-					UpdateFree(worldMouse, cell, eraseModifier);
-				else if (Tool == TileTool.Select)
-					UpdateSelect(cell);
+				if (Tool == TileTool.Select)
+					UpdateSelect(worldMouse, cell);
 				else if (FreePlacement && Tool is TileTool.Brush or TileTool.Eraser)
 					UpdateFreeCollision(worldMouse, eraseModifier);
 				else
@@ -384,7 +380,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			switch (Tool)
 			{
 				case TileTool.Select:
-					UpdateSelect(cell);
+					UpdateSelect(worldMouse, cell);
 					break;
 
 				case TileTool.Picker:

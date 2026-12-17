@@ -5,9 +5,9 @@ sidebar_position: 11
 
 # Tile Palette
 
-Open **View > Window > Tile Palette**. The palette ties together a [tileset](tilesets.md), the scene layer you paint on and the tile tool used in the game view. Picking tiles in its source atlas builds a brush stamp; **Scene Select** works on tiles already placed in the scene.
+Open **View > Window > Tile Palette**. The palette ties together a [tileset](tilesets.md), the scene layer you paint on and the tile tool used in the game view. Picking tiles in its source atlas builds a brush stamp; **Select** works on tiles already placed in the scene.
 
-![Tile Palette with an active layer, wrapped tool buttons and Scene Select controls](../images/tile-palette.png)
+![Tile Palette with an active layer, wrapped tool buttons and Select controls](../images/tile-palette.png)
 
 *The active layer and scene tool are separate from the source atlas below. Tool and action buttons wrap when the window is narrow.*
 
@@ -30,24 +30,24 @@ With an empty scene, assign a tileset and start painting: the first stroke creat
 | Rect | Drag a rectangle; the stamp repeats across it. Shift or right-drag erases. Grid only. |
 | Fill | Flood-fill the connected area matching the clicked tile, within the painted area plus a margin. Grid only. |
 | Pick | Copy a placed tile into the brush and switch back to Brush. |
-| Scene Select | Select and move placed cells; see [Selecting and Moving Scene Tiles](tile-selection.md). |
+| Select | Box-select placed cells and free tiles, then move, rotate, copy, cut, paste, duplicate or delete them; see [Selecting and Moving Scene Tiles](tile-selection.md). |
 
 Under the tool buttons are two on/off buttons, **Free placement** and **Stack while dragging**. Each shows its state in its caption (**On** or **Off**) and is highlighted while on, like **Snap to Grid** in Editor Tools. Hovering one explains it and names its current hotkey. Both are kept between sessions, and the buttons follow the hotkeys.
 
 | Button | Default key | Off | On |
 |---|---|---|---|
-| **Free placement** | `F` | Tools work on grid cells. | Brush, Eraser, Pick and Scene Select work on off-grid tiles at pixel positions; see [Free placement](#free-placement). A **Snap px** field appears beside the button. |
+| **Free placement** | `F` | Brush, Eraser and Pick work on grid cells. | Brush, Eraser and Pick work on off-grid tiles at pixel positions; see [Free placement](#free-placement). A **Snap px** field appears beside the button. Select takes cells and free tiles either way. |
 | **Stack while dragging** | `G` | A brush drag lays stamps edge to edge and replaces what is there. | A brush drag follows the cursor, so stamps overlap and tiles with transparency pile up. |
 
 ## Stack while dragging
 
 A click always places the stamp at the hovered cell. With **Stack while dragging** off (the default), a drag steps by the stamp's own size, laying stamps edge to edge and replacing what is there. With it on, a drag follows the cursor cell by cell: tiles with transparency stack on top of existing tiles, while opaque tiles replace them. Fully transparent tiles in a stamp are always skipped.
 
-Stacking keeps every tile in the cell, drawn bottom to top in the order they were painted, so a prop with transparent pixels can sit on a floor tile in the same cell and layer. A cell's stack moves, rotates and is erased as one in Scene Select, and only the Eraser clears it. With free placement on, the setting changes the drag spacing instead: off steps by the stamp's size, on drops a stamp at every snap step.
+Stacking keeps every tile in the cell, drawn bottom to top in the order they were painted, so a prop with transparent pixels can sit on a floor tile in the same cell and layer. A cell's stack moves, rotates and is erased as one with the Select tool, and only the Eraser clears it. With free placement on, the setting changes the drag spacing instead: off steps by the stamp's size, on drops a stamp at every snap step.
 
 ## Orientation and autotile
 
-**Rot -**, **Rot +**, **Flip X**, **Flip Y** and **Reset** under **Orient** set the brush orientation, and the preview shows the stamp as it will be painted. While the palette has focus, Q and E rotate and Z and X flip; with a Scene Select selection, Q and E rotate the selection instead. The **Flip X** and **Flip Y** buttons stay highlighted while the flip is on. See [Shortcuts](#shortcuts) for the keys.
+**Rot -**, **Rot +**, **Flip X**, **Flip Y** and **Reset** under **Orient** set the brush orientation, and the preview shows the stamp as it will be painted. While the palette has focus, Q and E rotate and Z and X flip; with tiles selected, Q and E rotate the selection instead. The **Flip X** and **Flip Y** buttons stay highlighted while the flip is on. See [Shortcuts](#shortcuts) for the keys.
 
 Turn on **Autotile** and choose a terrain to paint terrain instead of fixed tiles: each cell takes the edge or corner tile that fits its neighbours, using the terrain masks set in the Tileset Editor.
 
@@ -64,7 +64,7 @@ Turn on **Autotile** and choose a terrain to paint terrain instead of fixed tile
 | Brush | Shows a faint preview of the stamp centred on the cursor, and places it on click. Multi-tile stamps keep their layout, and fully transparent tiles are skipped. A drag steps by the stamp's size, or with **Stack while dragging** on drops a stamp at every snap step, so raise the snap for a sparser trail. Shift or right-drag erases. |
 | Eraser | Removes the topmost free tile under the cursor. During a drag it removes the next one only after the cursor leaves the tile it just removed, so it does not eat a whole pile at once. |
 | Pick | Picks the topmost free tile under the cursor, or the grid tile when there is none. |
-| Scene Select | Selects free tiles: click one, or drag a box over them (Ctrl/Cmd or Shift adds). Drag a selected tile to move the selection by the snap step. Q and E rotate it about its centre, and Delete removes it. |
+| Select | Unchanged: it always selects free tiles along with grid cells. Free tiles alone move by the snap step; see [Selecting and Moving Scene Tiles](tile-selection.md). |
 | Rect, Fill | Unchanged: they paint grid cells. |
 
 New free tiles have no collision. In Collision mode, Brush turns collision on for each free tile it passes over and Eraser (or Shift or right-drag) turns it off. The overlay draws the colliders they will get, from the tile's collision shape in the tileset (box, circle, slope or custom, one-way included), turned with the tile. Boxes that touch edge to edge merge into one collider. Every stroke, move, rotation and deletion is one undo step.
@@ -82,7 +82,7 @@ Scripts read and edit free tiles through `TilemapRenderer`; see [Tilemaps in cod
 | Physics layer | The layer the generated colliders belong to |
 | Collides with | The layers they collide with |
 | Is trigger | Colliders report overlaps but do not block |
-| Build colliders on start | Build the colliders when the scene starts, and after moves in Scene Select |
+| Build colliders on start | Build the colliders when the scene starts, and after moves with the Select tool |
 | Solid from all tiles | Mark every painted cell solid |
 | Solid from flagged tiles | Mark only cells whose tile is flagged Solid in the tileset |
 | Rebuild colliders | Regenerate the colliders from the mask now |
@@ -90,11 +90,11 @@ Scripts read and edit free tiles through `TilemapRenderer`; see [Tilemaps in cod
 
 With free tiles on the layer, the panel also shows how many of them are solid and how many colliders they make. **Rebuild colliders** covers them too; **Clear collision** empties only the cell mask. Each option has a hover tip.
 
-Physics layers come from **Project > Settings > Physics Layers**. Scene Select works in either mode and moves tiles, orientation and collision together.
+Physics layers come from **Project > Settings > Physics Layers**. The Select tool works in either mode and moves tiles, orientation and collision together.
 
 ## Layers
 
-The **Layer** selector decides where painting goes. Changing it clears any Scene Select selection, so a selection from one layer can never edit another.
+The **Layer** selector decides where painting goes. Changing it clears any tile selection, so a selection from one layer can never edit another.
 
 **Layer order** lists every tilemap layer in the scene, front to back. Each row has its order number, name, a visibility toggle, a per-layer debug render toggle, its render layer and its depth. Click rows to pick them (Ctrl/Cmd toggles, Shift picks a range), then drag them to a new place, or right-click and use **Move to order**. Picked layers move as one block and each reorder is a single undo step. A lower render layer draws in front, the same as for sprites; layers sharing a render layer are ordered by depth, which reordering sets for you. **Debug Render** toggles collider outlines and gizmos for all tilemap layers at once.
 
@@ -109,12 +109,14 @@ The grid follows the active layer's transform and tile size. The **Grid** eye sh
 | Tile cursor | `5` or `B` | Game view |
 | Free placement on/off | `F` | Palette focused, or painting in the game view |
 | Stack while dragging on/off | `G` | Palette focused, or painting in the game view |
-| Rotate the brush left / right, or the Scene Select selection when there is one | `Q` / `E` | Palette focused |
+| Rotate the brush left / right, or the selection when there is one | `Q` / `E` | Palette focused |
 | Flip the brush horizontally / vertically | `Z` / `X` | Palette focused |
-| Delete the Scene Select selection | `Delete` or `Backspace` | Scene Select with a selection |
-| Cancel a drag and clear the selection | `Escape` | Scene Select |
+| Copy / Cut / Paste / Duplicate the selection | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` / `Ctrl+D` (`Cmd` on macOS) | Tile cursor on, game view or palette focused |
+| Nudge the selection one cell or snap step; `Shift` for four | Arrow keys | Select tool with a selection, game view focused |
+| Delete the selection | `Delete` or `Backspace` | Select tool with a selection |
+| Cancel a drag or a paste and clear the selection | `Escape` | Select tool |
 | Erase with Brush or Rect | Hold `Shift`, or right-drag | Game view |
 
-The first five rows can be rebound in **File > Settings > Custom Hotkeys**, under Tile Palette (the tile cursor is under Viewport). Hover tips in the palette always show the current binding.
+The first six rows can be rebound in **File > Settings > Custom Hotkeys**, under Tile Palette (the tile cursor is under Viewport). Hover tips in the palette always show the current binding.
 
 Related: [Tilesets](tilesets.md), [Selecting and Moving Scene Tiles](tile-selection.md), [Main Windows](windows.md), [Scenes and Prefabs](scenes-and-prefabs.md), [Tilemaps in code](../scripting/tilemaps.md).
