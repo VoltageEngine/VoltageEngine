@@ -7,7 +7,7 @@ sidebar_position: 2
 
 ![Current Studio Graphite workspace with the Tile Palette and selected scene tiles](../images/editor-studio-graphite.png)
 
-*Example workspace: Scene Select is active, while the Inspector has no entity selected. Tile selection and entity selection are separate.*
+*Example workspace: the Tile Palette's Select tool is active, while the Inspector has no entity selected. Tile selection and entity selection are separate.*
 
 The menu bar holds **File**, **Project**, **View**, **Profiler**, **Scripting**, **Effects**, **Plugins**, **Build** and **Help**. When the editor window is too narrow, the menus that do not fit move into **More**. Plugins can add their own items to any of these menus.
 
@@ -57,7 +57,7 @@ The Editor Tools row contains, in order:
 - **Background colour**, **Zoom** and **Camera Speed**.
 - **Play View**; see [Play View](play-mode.md#play-view).
 
-Transform tools move whole entities. **Scene Select** in the Tile Palette works on individual placed cells; see [Scene tile selection](tile-selection.md).
+Transform tools move whole entities. **Select** in the Tile Palette works on individual placed cells; see [Scene tile selection](tile-selection.md).
 
 The eye button shows or hides debug overlays. Its dropdown has **All** and independent categories for **Colliders**, **Sprite renderers**, **Tilemaps**, **Lights**, **UI**, **Other components** and **Transform gizmos**. Checked categories are visible. Clicking the eye hides the selected categories and the next click restores them. Category choices are editor preferences and do not modify scenes. The collider category includes tilemap-generated collision shapes independently of tilemap bounds.
 

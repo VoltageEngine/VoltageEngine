@@ -91,7 +91,7 @@ namespace Voltage.Editor.Tools.Tilemap
 			if (ImGui.IsItemHovered())
 			{
 				ImGuiSafe.SetTooltipSafe(
-					"On: the layer builds its colliders when the scene starts, and again after Scene Select moves,\n" +
+					"On: the layer builds its colliders when the scene starts, and again after Select tool moves,\n" +
 					"rotates or deletes tiles. Off: the mask is kept but no colliders exist until you rebuild them.");
 			}
 

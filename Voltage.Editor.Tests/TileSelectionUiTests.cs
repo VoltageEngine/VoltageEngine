@@ -29,8 +29,8 @@ public class TileSelectionUiTests
         Call("ui.click", new { path = "View/Interface scale/75%" });
         Call("input.wait", new { frames = 10 });
         Call("view.set", new { x = 0, y = 0, zoom = 4 });
-        WaitForWidget("Scene Select", "Tile Palette");
-        Call("ui.click", new { label = "Scene Select", window = "Tile Palette", exact = true });
+        WaitForWidget("Select", "Tile Palette");
+        Call("ui.click", new { label = "Select", window = "Tile Palette", exact = true });
         Call("input.wait", new { frames = 10 });
         var palette = Call("ui.windows").EnumerateArray().Single(w => w.GetProperty("name").GetString() == "Tile Palette");
         var right = palette.GetProperty("x").GetInt32() + palette.GetProperty("width").GetInt32() - 2;
@@ -84,7 +84,7 @@ public class TileSelectionUiTests
         Assert.That(Call("entity.selected")[0].GetProperty("name").GetString(), Is.EqualTo("Example props"));
         Assert.That(Call("view.get").GetProperty("x").GetSingle(), Is.EqualTo(viewBeforePick.GetProperty("x").GetSingle()).Within(.01));
         Call("entity.deselect");
-        Call("ui.click", new { label = "Scene Select", window = "Tile Palette", exact = true });
+        Call("ui.click", new { label = "Select", window = "Tile Palette", exact = true });
         Call("ui.click", new { path = "View/UI font/Inter" });
         Call("ui.click", new { path = "View/Interface scale/100%" });
         palette = Call("ui.windows").EnumerateArray().Single(w => w.GetProperty("name").GetString() == "Tile Palette");
@@ -103,7 +103,7 @@ public class TileSelectionUiTests
         Call("input.drag", new { x1 = (int)(x - cellPixels * .7f), y1 = (int)(y - cellPixels * .7f), x2 = (int)(x + cellPixels * 2.7f), y2 = (int)(y + cellPixels * .7f), frames = 15 });
         Call("input.move", new { x = 1250, y = 950 });
         Call("input.wait", new { frames = 5 });
-        Capture("tile-scene-selection.png", "Real isolated editor: sparse selected cells and Scene Select");
+        Capture("tile-scene-selection.png", "Real isolated editor: sparse selected cells and Select");
         palette = Call("ui.windows").EnumerateArray().Single(w => w.GetProperty("name").GetString() == "Tile Palette");
         Capture("tile-palette.png", "Tile Palette source and scene selection controls", palette);
         Call("ui.focus", new { window = "Tile Palette" });
