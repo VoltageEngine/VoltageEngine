@@ -329,8 +329,9 @@ namespace Voltage
 		/// When true, applies the ProjectSettings Display block (screen size, fullscreen, vsync) to the window.
 		/// Intended for the initial load at startup; leave false for in-game level switches so the window is not reset.
 		/// </param>
-		/// <returns>The loaded Scene, now assigned as the active Core.Scene.</returns>
-		/// <exception cref="Exception">Thrown when the level file is missing or fails to load.</exception>
+		/// <returns>The loaded Scene, now assigned as the active Core.Scene. Null when the project or build has no such
+		/// scene: a warning is logged and the current scene keeps running.</returns>
+		/// <exception cref="Exception">Thrown when the level file fails to load, or is missing while no scene is running yet.</exception>
 		public static Scene LoadLevel(string levelName, bool applyDisplaySettings = false)
 		{
 			if (string.IsNullOrEmpty(levelName))
@@ -338,8 +339,16 @@ namespace Voltage
 
 			var root = !string.IsNullOrEmpty(ProjectDirectory) ? ProjectDirectory :
 				!string.IsNullOrEmpty(ScenesDirectory) ? ScenesDirectory : AppContext.BaseDirectory;
-			var scenePath = ProjectAssetFiles.Resolve(root, SceneCatalog.NormalizeKey(levelName), ".vscene", ScenesDirectory)
-				?? throw new FileNotFoundException($"Scene '{levelName}' was not found in the project.");
+			var scenePath = ProjectAssetFiles.Resolve(root, SceneCatalog.NormalizeKey(levelName), ".vscene", ScenesDirectory);
+			if (scenePath == null)
+			{
+				// Without a running scene (a missing startup scene) there is nothing to fall back to.
+				if (Core.Instance == null || Core.Scene == null)
+					throw new FileNotFoundException($"Scene '{levelName}' was not found in the project.");
+				Debug.Warn($"[Scene not available] '{levelName}' is not in this project or build, so it was not loaded and " +
+					$"'{Core.Scene.LevelName}' keeps running. If this is a build, tick the scene under Build > Build Game > Scenes in Build.");
+				return null;
+			}
 
 			return LoadLevelFromPath(scenePath, applyDisplaySettings);
 		}

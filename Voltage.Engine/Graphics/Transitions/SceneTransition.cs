@@ -128,14 +128,16 @@ public abstract class SceneTransition
 				// is null for some reason
 				Core.Schedule(0, false, null, timer =>
 				{
-					Core.Scene = scene;
+					if (scene != null) Core.Scene = scene;
 					_isNewSceneLoaded = true;
 				});
 			});
 		}
 		else
 		{
-			Core.Scene = sceneLoadAction();
+			// Null when the scene is not in this build (Scene.LoadLevel warned): reveal the current scene again.
+			var scene = sceneLoadAction();
+			if (scene != null) Core.Scene = scene;
 			_isNewSceneLoaded = true;
 		}
 

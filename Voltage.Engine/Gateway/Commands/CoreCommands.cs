@@ -32,7 +32,7 @@ public static class CoreCommands
 			if (!SceneLoadDiagnostics.Enabled) throw new GatewayException("enable VOLTAGE_LOADING_TRACE=1 for runtime loading controls");
 			if (SceneLoading.IsActive) throw new GatewayException("another scene is loading");
 			Core.IsPauseMode = false;
-			Scene.LoadLevel(args.Require("scene"));
+			if (Scene.LoadLevel(args.Require("scene")) == null) throw new GatewayException("that scene is not in this build");
 			return SceneLoadDiagnostics.Status();
 		}, P.Str("scene", "Project-relative scene key", required: true)).Destructive();
 

@@ -27,7 +27,13 @@ Scene.LoadLevel("Worlds/Act 1/Room2");
 Scene.ReloadCurrentLevel(); // for a restart button
 ```
 
-`LoadLevel` accepts a project-relative path, a path relative to the default scenes folder, or a short name that matches the end of one scene's path. When a short name matches more than one scene, `LoadLevel` throws and the message lists the project-relative paths to use instead. A name that matches nothing throws `FileNotFoundException`.
+`LoadLevel` accepts a project-relative path, a path relative to the default scenes folder, or a short name that matches the end of one scene's path. When a short name matches more than one scene, `LoadLevel` throws and the message lists the project-relative paths to use instead. A name that matches nothing, such as a scene left out of the build, logs a `[Scene not available]` warning, returns `null` and leaves the current scene running; a scene transition then reveals the current scene again. Use the return value to choose what happens instead:
+
+```csharp
+if (Scene.LoadLevel("Act 2/Intro") == null) Scene.LoadLevel("MainMenu"); // a demo build without Act 2
+```
+
+Only a missing startup scene throws `FileNotFoundException`, because no scene is running yet.
 
 ### Scenes in a build
 
