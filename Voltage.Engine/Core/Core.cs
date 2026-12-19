@@ -370,8 +370,9 @@ public class Core : Game
 		}
 		catch (Exception ex)
 		{
-			SceneLoading.Fail(ex.Message);
-			Debug.Error($"[Core.Update] Unhandled exception escaped the scene update loop: {ex.Message}\n{ex.StackTrace}");
+			RenderErrorLog.Report(ex, "Core.Update");
+			SceneLoading.Fail(ex);
+			Debug.Error($"[Core.Update] Unhandled exception escaped the scene update loop: {ex.Data[RenderErrorLog.Where]} {ex.Message}\n{ex.StackTrace}");
 		}
 
 		EndDebugUpdate();
@@ -427,7 +428,7 @@ public class Core : Game
 		}
 		catch (Exception ex)
 		{
-			SceneLoading.Fail(ex.Message);
+			SceneLoading.Fail(ex);
 			if (RenderErrorLog.Report(ex, "Core.Draw"))
 				Debug.Error($"[Core.Draw] Unhandled exception escaped the scene render loop: {ex.Message}\n{ex.StackTrace}");
 			RecoverFrame();

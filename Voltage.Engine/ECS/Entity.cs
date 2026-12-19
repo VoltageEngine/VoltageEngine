@@ -838,7 +838,7 @@ public sealed class Entity : IComparable<Entity>
 		}
 		catch (Exception ex)
 		{
-			SceneLoading.ReportError($"OnAddedToEntity: {Name}/{component.GetType().Name}: {ex.Message}");
+			SceneLoading.ReportError($"{Name} > {component.GetType().Name}.OnAddedToEntity", ex);
 			Debug.Error($"Exception in OnAddedToEntity for component '{component.GetType().Name}' on entity '{component.Entity.Name}': {ex.Message}\n{ex.StackTrace}");
 		}
 

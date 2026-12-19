@@ -7,15 +7,28 @@ using System.Runtime.InteropServices;
 namespace Voltage;
 
 /// <summary>
-/// Render errors the game survived, written in every build to render-errors.log in the game's config folder (the
-/// per-user folder named after the game: Roaming AppData on Windows, ~/.config on Linux and the Steam Deck). Each distinct
+/// Update, loading and render errors the game survived, written in every build to render-errors.log in the game's config folder (the
+/// per-user folder named after the game: Roaming AppData on Windows, ~/.config on Linux and the Steam Deck,
+/// ~/Library/Application Support on macOS). Each distinct
 /// error is written once with its stack and the GL driver, then only its running count at 10, 100, 1000..., so a draw
 /// that fails every frame cannot grow the file every frame.
 /// </summary>
 public static class RenderErrorLog
 {
-	public static string Path = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+	public static string Path = System.IO.Path.Combine(UserFolder(Environment.SpecialFolder.ApplicationData),
 		Assembly.GetEntryAssembly()?.GetName().Name ?? "Voltage", "render-errors.log");
+
+	/// <summary><see cref="Exception.Data"/> key for the object and component that were running.</summary>
+	internal const string Where = "Voltage.Where";
+
+	/// <summary>The log's path as shown to a player, with the user's own folder shortened to %AppData% or ~.</summary>
+	internal static string DisplayPath => OperatingSystem.IsWindows()
+		? Path.Replace(UserFolder(Environment.SpecialFolder.ApplicationData), "%AppData%")
+		: Path.Replace(UserFolder(Environment.SpecialFolder.UserProfile), "~");
+
+	// Unverified: a folder that does not exist yet (~/.config on a new Linux account) otherwise comes back empty.
+	private static string UserFolder(Environment.SpecialFolder folder) =>
+		Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
 
 	private static readonly Dictionary<string, long> _counts = new();
 
@@ -23,6 +36,7 @@ public static class RenderErrorLog
 	/// <returns>True the first time this error is seen.</returns>
 	public static bool Report(Exception error, string source)
 	{
+		if (error.Data[Where] is string where) source += ", " + where;
 		var stack = error.StackTrace ?? "";
 		int end = stack.IndexOf('\n');
 		string key = source + ": " + error.GetType().FullName + ": " + error.Message + " @ " + (end < 0 ? stack : stack.Substring(0, end)).Trim();

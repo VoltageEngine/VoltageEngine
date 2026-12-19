@@ -79,7 +79,7 @@ namespace Voltage
 			}
 			catch (Exception ex)
 			{
-				SceneLoading.ReportError(ex.Message);
+				SceneLoading.ReportError(Path.GetFileName(scenePath), ex);
 				Debug.Error($"Failed to load scene from '{scenePath}': {ex.Message}." +
 							$" \n Stack trace: {ex.StackTrace}");
 				return null;

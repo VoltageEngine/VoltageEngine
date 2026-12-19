@@ -29,12 +29,18 @@ public static class SceneLoading
     private static string _fontPath;
     private static Scene _target;
     private static bool _updated;
+    private static bool _playable;
+#if DEBUG
+    private static readonly bool ShowDetails = true;
+#else
+    private static readonly bool ShowDetails = false;
+#endif
     private static readonly string[] Phases = { "Reading scene", "Deserializing scene", "Scene settings", "Previous scene teardown", "Constructing entities", "Preparing scene", "Activating components", "First frame" };
 
     internal static void Begin(string scene)
     {
         SceneName = scene; Error = null; Phase = Phases[0];
-        _progress = new SceneLoadProgress(); _target = null; _updated = false;
+        _progress = new SceneLoadProgress(); _target = null; _updated = _playable = false;
         FramesPresented = 0; LongestFrameGapMs = 0; _lastFrame = 0;
         IsActive = true;
         Pulse(true);
@@ -67,7 +73,7 @@ public static class SceneLoading
     {
         if (!IsTarget(scene) || !_updated) return;
         _progress.MarkPresented();
-        Phase = Error == null ? "Ready" : "Failed"; IsActive = false;
+        Phase = Error == null ? "Ready" : "Failed"; IsActive = false; _playable = true;
         scene.Content.ReleaseLoadingSources();
         SceneLoadDiagnostics.Drawn(scene);
         ReclaimLoadMemory();
@@ -113,12 +119,30 @@ public static class SceneLoading
         SceneLoadDiagnostics.Fail(error);
     }
 
-    internal static void ReportError(string error)
+    /// <summary>Ends the load with the step, object and code that threw; <see cref="RenderErrorLog"/> keeps the full stack.</summary>
+    internal static void Fail(Exception ex) { if (IsActive) Fail(Describe(ex)); }
+
+    /// <summary>Records an error the load survives; <paramref name="where"/> names the object and component, or the file.</summary>
+    internal static void ReportError(string where, Exception ex)
     {
         if (!IsActive) return;
+        ex.Data[RenderErrorLog.Where] ??= where;
+        RenderErrorLog.Report(ex, "Loading " + SceneName);
+        string error = Describe(ex);
         Error ??= error;
         _progress.Fail(error);
         SceneLoadDiagnostics.RecordError(error);
+    }
+
+    private static string Describe(Exception ex)
+    {
+        // "   at Game.Scripts.Door.Open() in ..." gives "Door.Open".
+        string frame = (ex.StackTrace ?? "").Split('\n')[0];
+        int end = frame.IndexOf('(');
+        string[] names = (end < 0 ? frame : frame.Substring(0, end)).Trim().Split('.');
+        string thrower = names.Length < 2 ? "" : " in " + names[^2] + "." + names[^1];
+        string where = ex.Data[RenderErrorLog.Where] is string known ? "\nWhere: " + known : "";
+        return "Step: " + Phase + where + "\nError: " + ex.Message + " (" + ex.GetType().Name + thrower + ")";
     }
 
     public static System.Text.Json.Nodes.JsonObject Status() => new()
@@ -178,6 +202,9 @@ public static class SceneLoading
         if (TransitionPresentation != null) return;
         var settings = ProjectSettings.Instance.Loading;
         if (!settings.Enabled || Graphics.Instance == null || Core.IsEditorMode) return;
+        // A failed load has the screen to itself. Over a running game the error is one line, and only in Debug builds.
+        bool failed = Error != null && !IsActive && !_playable, survived = Error != null && _playable;
+        if (survived && !ShowDetails) return;
         if (_font == null || _fontPath != settings.Font)
         {
             _fontPath = settings.Font;
@@ -188,12 +215,17 @@ public static class SceneLoading
         var size = Core.GraphicsDevice.PresentationParameters;
         Core.GraphicsDevice.Viewport = new Viewport(0, 0, size.BackBufferWidth, size.BackBufferHeight);
         float scale = Math.Max(1, (float)Math.Floor(size.BackBufferHeight / (float)Math.Max(1, ProjectSettings.Instance.DesignResolution.Height)));
-        string label = Error == null ? settings.Label + " " + Percent + "%" : "Load failed: " + SceneName + " (" + Error.Substring(0, Math.Min(Error.Length, 100)) + ")";
-        label = label.Replace('\r', ' ').Replace('\n', ' ');
+        float width = size.BackBufferWidth - settings.Margin * scale * 2;
+        string label = settings.Label + " " + Percent + "%";
+        if (survived) label = SceneName + " loaded with an error. " + Error;
+        label = label.Replace('\n', ' ');
+        if (failed) label = _font.WrapText(ShowDetails ? "Load failed: " + SceneName + "\n" + Error + "\nDetails: " + RenderErrorLog.DisplayPath :
+            "Couldn't load this level.\nDetails were saved to " + RenderErrorLog.DisplayPath, width / scale).TrimEnd();
+        label = label.Replace("\r", "");
         var characters = label.ToCharArray();
-        for (int i = 0; i < characters.Length; i++) if (!_font.ContainsCharacter(characters[i])) characters[i] = _font.ContainsCharacter('?') ? '?' : ' ';
+        for (int i = 0; i < characters.Length; i++) if (characters[i] != '\n' && !_font.ContainsCharacter(characters[i])) characters[i] = _font.ContainsCharacter('?') ? '?' : ' ';
         label = new string(characters);
-        while (label.Length > 3 && _font.MeasureString(label).X * scale > size.BackBufferWidth - settings.Margin * scale * 2) label = label.Substring(0, label.Length - 1);
+        while (!failed && label.Length > 3 && _font.MeasureString(label).X * scale > width) label = label.Substring(0, label.Length - 1);
         var measure = _font.MeasureString(label) * scale;
         var position = new Vector2(size.BackBufferWidth - measure.X - settings.Margin * scale, size.BackBufferHeight - measure.Y - settings.Margin * scale);
         position.X = Math.Max(settings.Margin * scale, position.X);

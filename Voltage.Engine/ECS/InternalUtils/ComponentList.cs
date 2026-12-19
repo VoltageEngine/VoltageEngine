@@ -184,7 +184,7 @@ public class ComponentList : IEnumerable<Component>
 			}
 			catch (Exception ex)
 			{
-				SceneLoading.ReportError($"OnEnabled: {_entity.Name}/{component.GetType().Name}: {ex.Message}");
+				SceneLoading.ReportError($"{_entity.Name} > {component.GetType().Name}.OnEnabled", ex);
 				Debug.Error($"Exception in OnEnabled for component '{component.GetType().Name}' on entity '{_entity.Name}': {ex.Message}\n{ex.StackTrace}");
 			}
 		}
@@ -202,7 +202,7 @@ public class ComponentList : IEnumerable<Component>
 			}
 			catch (Exception ex)
 			{
-				SceneLoading.ReportError($"OnStart: {_entity.Name}/{component.GetType().Name}: {ex.Message}");
+				SceneLoading.ReportError($"{_entity.Name} > {component.GetType().Name}.OnStart", ex);
 				Debug.Error($"Exception in OnStart for component '{component.GetType().Name}' on entity '{_entity.Name}': {ex.Message}\n{ex.StackTrace}");
 			}
 		}
@@ -234,7 +234,12 @@ public class ComponentList : IEnumerable<Component>
 		if (component is IUpdatable)
 			_updatableComponents.Remove(component as IUpdatable);
 
-		component.OnRemovedFromEntity();
+		try { component.OnRemovedFromEntity(); }
+		catch (Exception ex)
+		{
+			ex.Data[RenderErrorLog.Where] ??= $"{_entity.Name} > {component.GetType().Name}.OnRemovedFromEntity";
+			throw;
+		}
 		component.Entity = null;
 	}
 
