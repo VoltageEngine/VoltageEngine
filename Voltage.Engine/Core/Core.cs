@@ -309,6 +309,8 @@ public class Core : Game
 			// update all our systems and global managers
 			Time.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
 			Input.Update();
+			Voltage.Aseprite.AsepriteFile.TrimIdlePixels(SceneLoading.IsActive);
+			SceneLoading.ReclaimIfDue();
 
 			if (ExitOnEscapeKeypress &&
 			    (Input.IsKeyPressed(Keys.Escape) || Input.GamePads[0].IsButtonReleased(Buttons.Back)))
@@ -758,15 +760,60 @@ public class Core : Game
 	public static string ModeCycleDiagnostics()
 	{
 		static int Subscribers(Delegate handler) => handler?.GetInvocationList().Length ?? 0;
+		// The types holding the most handlers, so a climbing count names its owner.
+		static string Owners(Delegate handler) => handler == null ? "" : string.Join(" ",
+			System.Linq.Enumerable.Select(System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderByDescending(
+				System.Linq.Enumerable.GroupBy(handler.GetInvocationList(), d => (d.Target?.GetType() ?? d.Method.DeclaringType)?.Name ?? "?"),
+				group => System.Linq.Enumerable.Count(group)), 6), group => group.Key + "=" + System.Linq.Enumerable.Count(group)));
 
 		return "[mode-cycle] " +
-		       $"OnSwitchEditMode={Subscribers(OnSwitchEditMode)} " +
+		       $"OnSwitchEditMode={Subscribers(OnSwitchEditMode)} ({Owners(OnSwitchEditMode)}) " +
 		       $"OnResetScene={Subscribers(OnResetScene)} " +
 		       $"OnSwitchPauseMode={Subscribers(OnSwitchPauseMode)} " +
 		       $"OnSwitchAudio={Subscribers(OnSwitchAudio)} " +
 		       $"globalManagers={_instance?._globalManagers.Length ?? 0} " +
 		       $"entities={Scene?.Entities.Count ?? 0} " +
 		       $"heapMB={GC.GetTotalMemory(false) / (1024f * 1024f):F1}";
+	}
+#endif
+
+#if EDITOR
+	/// <summary>
+	/// Process, managed and GPU memory in one line each. The title bar shows only the managed heap, which is a
+	/// small part of what a scene costs; textures and render targets are counted from the graphics device.
+	/// </summary>
+	public static string MemoryDiagnostics()
+	{
+		var text = new System.Text.StringBuilder();
+		using var process = System.Diagnostics.Process.GetCurrentProcess();
+		var gc = GC.GetGCMemoryInfo();
+		const double MB = 1024 * 1024;
+		text.AppendLine($"[memory] process: in use {process.WorkingSet64 / MB:F0} MB, committed {process.PrivateMemorySize64 / MB:F0} MB");
+		text.AppendLine($"[memory] managed: live {GC.GetTotalMemory(false) / MB:F0} MB, heap {gc.HeapSizeBytes / MB:F0} MB, committed {gc.TotalCommittedBytes / MB:F0} MB, gaps {gc.FragmentedBytes / MB:F0} MB, last reclaim {SceneLoading.LastReclaimMs:F0} ms");
+		long textureBytes = 0, targetBytes = 0;
+		int textures = 0, targets = 0;
+		var sizes = new System.Collections.Generic.Dictionary<string, (int Count, long Bytes)>();
+		const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+		foreach (var field in typeof(GraphicsDevice).GetFields(fields))
+		{
+			if (field.GetValue(GraphicsDevice) is not System.Collections.Generic.IEnumerable<WeakReference> resources) continue;
+			foreach (var reference in System.Linq.Enumerable.ToArray(resources))
+			{
+				if (reference.Target is not Texture2D { IsDisposed: false } texture) continue;
+				// Four bytes a pixel covers every format the engine creates; mip chains add a third.
+				long bytes = (long)texture.Width * texture.Height * 4 * (texture.LevelCount > 1 ? 4 : 3) / 3;
+				bool isTarget = texture is RenderTarget2D;
+				if (texture is RenderTarget2D { DepthStencilFormat: not DepthFormat.None }) bytes += (long)texture.Width * texture.Height * 4;
+				if (isTarget) { targets++; targetBytes += bytes; } else { textures++; textureBytes += bytes; }
+				string key = (isTarget ? "target " : "") + texture.Width + "x" + texture.Height;
+				sizes[key] = sizes.TryGetValue(key, out var seen) ? (seen.Count + 1, seen.Bytes + bytes) : (1, bytes);
+			}
+		}
+		text.AppendLine($"[memory] gpu: {textures} textures {textureBytes / MB:F0} MB, {targets} render targets {targetBytes / MB:F0} MB");
+		text.Append("[memory] largest: " + string.Join(", ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Take(
+			System.Linq.Enumerable.OrderByDescending(sizes, size => size.Value.Bytes), 12),
+			size => $"{size.Key} x{size.Value.Count} {size.Value.Bytes / MB:F0} MB")));
+		return text.ToString();
 	}
 #endif
 

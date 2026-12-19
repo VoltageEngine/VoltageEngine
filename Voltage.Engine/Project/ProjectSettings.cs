@@ -172,6 +172,9 @@ namespace Voltage.Project
 		{
 			public bool SmoothPixelArt;
 			public bool SmoothPixelArtFixedFrame;
+
+			/// <summary>Largest scale the scene itself renders at with a fixed camera frame; bigger screens upscale the result. 0 = no limit.</summary>
+			public int SmoothPixelArtMaxScale = 3;
 			public bool DeferredLighting;
 			public Microsoft.Xna.Framework.Color AmbientLightColor = Microsoft.Xna.Framework.Color.White;
 			public Microsoft.Xna.Framework.Color BackgroundClearColor =

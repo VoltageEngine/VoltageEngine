@@ -157,7 +157,16 @@ public static partial class Gui
 
 	public static bool Selectable(string label, bool selected, ImGuiSelectableFlags flags, Vector2 size) => Item(ImGui.Selectable(label, selected, flags, size), "selectable", label);
 	internal static bool CaptionSelectable(string label, string caption, bool selected, ImGuiSelectableFlags flags, Vector2 size) =>
-		Item(ImGui.Selectable(caption + "###" + label, selected, flags, size), "selectable", label);
+		Item(ImGui.Selectable(caption.Length == 0 ? HiddenId(label) : caption + "###" + label, selected, flags, size), "selectable", label);
+
+	// Drawn for every asset row on every frame, so the id string is built once per label.
+	private static readonly System.Collections.Generic.Dictionary<string, string> _hiddenIds = new();
+	private static string HiddenId(string label)
+	{
+		if (_hiddenIds.TryGetValue(label, out var id)) return id;
+		if (_hiddenIds.Count > 8192) _hiddenIds.Clear();
+		return _hiddenIds[label] = "###" + label;
+	}
 
 	public static bool Selectable(string label, ref bool selected) => Item(ImGui.Selectable(label, ref selected), "selectable", label);
 

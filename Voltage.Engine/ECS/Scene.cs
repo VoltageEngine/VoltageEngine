@@ -707,8 +707,15 @@ public partial class Scene
 				float frameScale = Math.Min(resolutionScaleX, resolutionScaleY);
 				PixelPerfectScale = Math.Max(1, (int)(fixedFrame ? Math.Ceiling(frameScale) : Math.Floor(frameScale + 0.5f)));
 				PixelArtRenderScale = PixelPerfectScale;
-				renderTargetWidth = fixedFrame ? designSize.X * PixelPerfectScale : screenSize.X;
-				renderTargetHeight = fixedFrame ? designSize.Y * PixelPerfectScale : screenSize.Y;
+				// Every screen-sized buffer grows with the square of this scale (36 times the art at 4K). Above the
+				// cap the scene renders at a whole divisor of the display scale and the final blit doubles or
+				// triples it, which stays pixel-exact. A scale with no such divisor is left alone.
+				int maxScale = Project.ProjectSettings.Instance?.Rendering?.SmoothPixelArtMaxScale ?? 0;
+				if (fixedFrame && maxScale > 0 && PixelPerfectScale > maxScale)
+					for (int divisor = maxScale; divisor > 1; divisor--)
+						if (PixelPerfectScale % divisor == 0) { PixelArtRenderScale = divisor; break; }
+				renderTargetWidth = fixedFrame ? designSize.X * PixelArtRenderScale : screenSize.X;
+				renderTargetHeight = fixedFrame ? designSize.Y * PixelArtRenderScale : screenSize.Y;
 				int displayWidth = fixedFrame ? Math.Max(1, (int)Math.Round(designSize.X * frameScale)) : renderTargetWidth;
 				int displayHeight = fixedFrame ? Math.Max(1, (int)Math.Round(designSize.Y * frameScale)) : renderTargetHeight;
 				_finalRenderDestinationRect = new Rectangle((screenSize.X - displayWidth) / 2,

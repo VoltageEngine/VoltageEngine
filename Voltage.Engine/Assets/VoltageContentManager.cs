@@ -291,6 +291,8 @@ public class VoltageContentManager : ContentManager
 
 		var file = LoadAsepriteFileForRendering(name);
 		LoadedAssets[name] = file;
+		var path = Path.GetFullPath(ResolveContentPath(name));
+		file.AllowPixelRelease(() => TryLoadCompiled<AsepriteFile>(name, out var compiled) ? compiled : AsepriteFileLoader.Load(path));
 		return file;
 	}
 

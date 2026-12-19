@@ -36,6 +36,7 @@ namespace Voltage.Editor.ProjectFile
 		private int _selectedResolutionPolicy;
 		private bool _smoothPixelArt;
 		private bool _smoothPixelArtFixedFrame;
+		private int _smoothPixelArtMaxScale;
 		private bool _deferredLighting;
 		private GraphicsApi _graphicsBackend;
 		private Vector4 _ambientLightColor;
@@ -196,6 +197,7 @@ namespace Voltage.Editor.ProjectFile
 			{
 				_smoothPixelArt = settings.Rendering.SmoothPixelArt;
 				_smoothPixelArtFixedFrame = settings.Rendering.SmoothPixelArtFixedFrame;
+				_smoothPixelArtMaxScale = settings.Rendering.SmoothPixelArtMaxScale;
 				_deferredLighting = settings.Rendering.DeferredLighting;
 				_graphicsBackend = settings.Rendering.GraphicsBackend;
 				var ambient = settings.Rendering.AmbientLightColor;
@@ -458,6 +460,8 @@ namespace Voltage.Editor.ProjectFile
 					ImGuiSafe.SetTooltipSafe("Whole-number pixel scaling with smooth camera motion, for BestFit, ShowAll and ShowAllPixelPerfect scenes. How much of the scene is visible depends on the viewport size. Keep camera zoom at 1.");
 				if (Gui.Checkbox("Fixed camera frame", ref _smoothPixelArtFixedFrame)) _hasUnsavedChanges = true;
 				if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("Always shows exactly the design resolution, scaled to fit the viewport as it resizes. Requires Smooth pixel art.");
+				if (Gui.InputInt("Max render scale", ref _smoothPixelArtMaxScale)) _hasUnsavedChanges = true;
+				if (ImGui.IsItemHovered()) ImGuiSafe.SetTooltipSafe("With a fixed camera frame, the scene renders at no more than this many screen pixels per art pixel and larger screens upscale the result. Lower uses much less video memory on 4K screens; camera motion moves in steps of one render pixel. 0 = no limit.");
 				ImGui.SetNextItemWidth(-1);
 				
 				// Store current policy name for tooltip
@@ -839,6 +843,7 @@ namespace Voltage.Editor.ProjectFile
 				settings.Rendering.BackgroundClearColor = ToXnaColor(_backgroundClearColor);
 				settings.Rendering.SmoothPixelArt = _smoothPixelArt;
 				settings.Rendering.SmoothPixelArtFixedFrame = _smoothPixelArtFixedFrame;
+				settings.Rendering.SmoothPixelArtMaxScale = Math.Max(0, _smoothPixelArtMaxScale);
 				settings.Rendering.DeferredLighting = _deferredLighting;
 				settings.Rendering.GraphicsBackend = _graphicsBackend;
 				settings.Rendering.AmbientLightColor = ToXnaColor(_ambientLightColor);

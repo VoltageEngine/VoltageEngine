@@ -54,6 +54,32 @@ namespace Voltage.Audio
 		private SdlAudioDevice _device;
 		private bool _deviceAttempted;
 		private readonly Dictionary<Guid, AudioClip> _clipCache = new();
+		// Clips nothing asked for during the last scene: kept only while a voice or component still holds them.
+		private readonly Dictionary<Guid, WeakReference<AudioClip>> _idleClips = new();
+		private readonly HashSet<Guid> _requestedClips = new();
+
+		/// <summary>
+		/// Lets go of decoded clips nothing has asked for since the last call (once per loaded scene), so a
+		/// scene's music and ambience do not stay decoded for the rest of the session. A clip still held
+		/// elsewhere is found again without decoding.
+		/// </summary>
+		public void ReleaseIdleClips()
+		{
+			lock (_clipCache) ReleaseIdleClipsLocked();
+		}
+
+		private void ReleaseIdleClipsLocked()
+		{
+			foreach (var id in new List<Guid>(_clipCache.Keys))
+			{
+				if (_requestedClips.Contains(id)) continue;
+				_idleClips[id] = new WeakReference<AudioClip>(_clipCache[id]);
+				_clipCache.Remove(id);
+			}
+			_requestedClips.Clear();
+			foreach (var id in new List<Guid>(_idleClips.Keys))
+				if (!_idleClips[id].TryGetTarget(out _)) _idleClips.Remove(id);
+		}
 
 		private float[] _mixFloat;
 		private short[] _mixShort;
@@ -125,8 +151,16 @@ namespace Voltage.Audio
 			if (!reference.IsValid)
 				return null;
 
-			if (reference.AssetGuid != Guid.Empty && _clipCache.TryGetValue(reference.AssetGuid, out var cached))
-				return cached;
+			if (reference.AssetGuid != Guid.Empty)
+				// Scenes load on a worker while the release runs on the game thread.
+				lock (_clipCache)
+				{
+					_requestedClips.Add(reference.AssetGuid);
+					if (_clipCache.TryGetValue(reference.AssetGuid, out var cached))
+						return cached;
+					if (_idleClips.Remove(reference.AssetGuid, out var idle) && idle.TryGetTarget(out cached))
+						return _clipCache[reference.AssetGuid] = cached;
+				}
 
 			var path = reference.ResolvePath();
 			if (string.IsNullOrEmpty(path) || !File.Exists(path))
@@ -139,7 +173,7 @@ namespace Voltage.Audio
 			{
 				AudioClip clip = AudioDecoders.DecodeToPcm(path);
 				if (reference.AssetGuid != Guid.Empty)
-					_clipCache[reference.AssetGuid] = clip;
+					lock (_clipCache) _clipCache[reference.AssetGuid] = clip;
 				return clip;
 			}
 			catch (Exception ex)

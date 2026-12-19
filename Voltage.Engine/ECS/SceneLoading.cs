@@ -70,6 +70,38 @@ public static class SceneLoading
         Phase = Error == null ? "Ready" : "Failed"; IsActive = false;
         scene.Content.ReleaseLoadingSources();
         SceneLoadDiagnostics.Drawn(scene);
+        ReclaimLoadMemory();
+    }
+
+    private static long _reclaimAt;
+
+    /// <summary>How long the last reclaim blocked the game thread, in milliseconds.</summary>
+    public static double LastReclaimMs { get; private set; }
+
+    /// <summary>Reclaims shortly from now, once whatever is being torn down has been let go (the editor's Stop).</summary>
+    public static void ReclaimLoadMemorySoon() => _reclaimAt = Environment.TickCount64 + 1000;
+
+    internal static void ReclaimIfDue()
+    {
+        if (_reclaimAt == 0 || IsActive || Environment.TickCount64 < _reclaimAt) return;
+        ReclaimLoadMemory();
+    }
+
+    /// <summary>
+    /// Loading decodes and flattens far more pixel data than the scene keeps. This drops the decoded sources and
+    /// closes the gaps they leave in the large object heap, which the runtime never does by itself.
+    /// </summary>
+    public static void ReclaimLoadMemory()
+    {
+        _reclaimAt = 0;
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        (Core.Audio?.Backend as Voltage.Audio.SoftwareMixingAudioBackend)?.ReleaseIdleClips();
+        Voltage.Aseprite.AsepriteFile.TrimIdlePixels(false, all: true);
+        System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        // Textures the previous scene's scripts made and never disposed are only freed by their finalizers.
+        GC.WaitForPendingFinalizers();
+        LastReclaimMs = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
     }
     internal static void Fail(string error)
     {

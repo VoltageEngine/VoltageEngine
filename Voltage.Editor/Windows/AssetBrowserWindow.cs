@@ -568,10 +568,23 @@ public class AssetBrowserWindow : IDisposable
         if (string.IsNullOrEmpty(childAbs) || string.IsNullOrEmpty(ancestorAbs))
             return false;
 
-        var child    = Path.GetFullPath(childAbs).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var ancestor = Path.GetFullPath(ancestorAbs).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var child    = NormalizedPath(childAbs);
+        var ancestor = NormalizedPath(ancestorAbs);
 
-        return child.StartsWith(ancestor + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        return child.Length > ancestor.Length && child[ancestor.Length] == Path.DirectorySeparatorChar
+            && child.StartsWith(ancestor, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // These run for every folder and row on every frame, so the full-path form of each path is kept.
+    private static readonly Dictionary<string, string> _normalizedPaths = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, string> _folderPopupIds = new(StringComparer.Ordinal);
+    private static readonly Dictionary<(string, int), string> _fittedCaptions = new();
+
+    private static string NormalizedPath(string path)
+    {
+        if (_normalizedPaths.TryGetValue(path, out var full)) return full;
+        if (_normalizedPaths.Count > 8192) _normalizedPaths.Clear();
+        return _normalizedPaths[path] = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
     }
 
     // Recursively renders a folder node and its children. A non-null shortcutRelPath marks this as a
@@ -750,8 +763,14 @@ public class AssetBrowserWindow : IDisposable
             var availableText = Math.Max(1, itemMax.X - textPosition.X - 4 * scale);
             if (ImGui.CalcTextSize(caption).X > availableText)
             {
-                while (caption.Length > 0 && ImGui.CalcTextSize(caption + "...").X > availableText) caption = caption[..^1];
-                caption += "...";
+                var fitKey = (item.FileName, (int)availableText);
+                if (!_fittedCaptions.TryGetValue(fitKey, out var fitted))
+                {
+                    while (caption.Length > 0 && ImGui.CalcTextSize(caption + "...").X > availableText) caption = caption[..^1];
+                    if (_fittedCaptions.Count > 8192) _fittedCaptions.Clear();
+                    _fittedCaptions[fitKey] = fitted = caption + "...";
+                }
+                caption = fitted;
             }
             draw.AddText(textPosition, ImGui.GetColorU32(ImGuiCol.Text), caption);
             draw.PopClipRect();
@@ -1451,7 +1470,8 @@ public class AssetBrowserWindow : IDisposable
     // Create Shortcut are always available.
     private void DrawFolderContextMenu(AssetFolderNode node, bool isProtected, string shortcutRelPath = null)
     {
-        var folderPopupId = $"##folderctx_{node.RelativePath}";
+        if (!_folderPopupIds.TryGetValue(node.RelativePath, out var folderPopupId))
+            _folderPopupIds[node.RelativePath] = folderPopupId = $"##folderctx_{node.RelativePath}";
         ImGuiPopupUtils.ConstrainHeight(folderPopupId);
 
         if (!Gui.BeginPopupContextItem(folderPopupId))
@@ -1513,14 +1533,20 @@ public class AssetBrowserWindow : IDisposable
         if (project == null)
             return true;
 
-        string[] protectedPaths =
+        // The folder getters build a path on every call, so the list is rebuilt once per frame, not per folder.
+        var frame = ImGui.GetFrameCount();
+        if (_protectedPathsFrame != frame || !ReferenceEquals(_protectedPathsProject, project))
         {
-            project.ProjectPath,
-            project.ContentsFolder, project.DataFolder, project.ScriptsFolder,
-            project.EffectsFolder,
-        };
+            _protectedPathsFrame = frame;
+            _protectedPathsProject = project;
+            _protectedPaths[0] = project.ProjectPath;
+            _protectedPaths[1] = project.ContentsFolder;
+            _protectedPaths[2] = project.DataFolder;
+            _protectedPaths[3] = project.ScriptsFolder;
+            _protectedPaths[4] = project.EffectsFolder;
+        }
 
-        foreach (var p in protectedPaths)
+        foreach (var p in _protectedPaths)
         {
             if (!string.IsNullOrEmpty(p) && PathsEqual(p, absolutePath))
                 return true;
@@ -1532,11 +1558,12 @@ public class AssetBrowserWindow : IDisposable
     {
         if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b))
             return false;
-        return string.Equals(
-            Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
-            Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
-            StringComparison.OrdinalIgnoreCase);
+        return string.Equals(NormalizedPath(a), NormalizedPath(b), StringComparison.OrdinalIgnoreCase);
     }
+
+    private readonly string[] _protectedPaths = new string[5];
+    private int _protectedPathsFrame = -1;
+    private object _protectedPathsProject;
 
     // Creates a collision-safe "New Folder" under parentDir and enters inline-rename mode on it. Returns its path, or
     // null when it couldn't be created.

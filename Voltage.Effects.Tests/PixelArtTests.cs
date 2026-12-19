@@ -446,7 +446,9 @@ public class PixelArtTests
                 foreach (var (size, scale) in new[] {
                     (new Point(954, 514), 2), (new Point(1258, 607), 2),
                     (new Point(1258, 473), 2), (new Point(500, 250), 1),
-                    (new Point(1920, 1080), 3), (new Point(1280, 800), 2) })
+                    (new Point(1920, 1080), 3), (new Point(1280, 800), 2),
+                    // 4K would be scale 6: the render-scale cap draws it at 3 and the final blit doubles it.
+                    (new Point(3840, 2160), 3) })
                 {
                     scene.SetPixelArtViewportSize(size);
                     scene.SetDesignResolution(640, 360, Scene.SceneResolutionPolicy.SmoothPixelPerfect);

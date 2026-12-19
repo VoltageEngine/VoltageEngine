@@ -50,10 +50,19 @@ namespace Voltage.Editor.ProjectFile
 		{
 			get
 			{
-				var version = ReadVersionFromCsproj();
-				return version ?? new Version(1, 0, 0);
+				// The window title asks for this every frame; re-read the file at most every two seconds.
+				var now = Environment.TickCount64;
+				if (_version == null || now - _versionReadAt > 2000)
+				{
+					_version = ReadVersionFromCsproj() ?? new Version(1, 0, 0);
+					_versionReadAt = now;
+				}
+				return _version;
 			}
 		}
+
+		private Version _version;
+		private long _versionReadAt;
 
 		/// <summary>
 		/// Reads the Version property directly from the game project's .csproj file.
@@ -175,6 +184,7 @@ namespace Voltage.Editor.ProjectFile
 						$"$1\n\t\t<Version>{newVersion}</Version>");
 
 				File.WriteAllText(csprojPath, content, new System.Text.UTF8Encoding(false));
+				_version = null;
 				return true;
 			}
 			catch (Exception ex)

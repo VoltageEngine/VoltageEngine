@@ -667,6 +667,9 @@ public partial class ImGuiManager : GlobalManager, IFinalRenderDelegate, IDispos
 			Voltage.Data.DataAssetCache.RestoreAfterPlayMode();
 		else
 			Voltage.Data.DataAssetCache.SnapshotForPlayMode();
+		// Starting Play decodes the whole scene again and Stop leaves it behind; give that back once the
+		// switch has settled instead of waiting for the next collection.
+		SceneLoading.ReclaimLoadMemorySoon();
 
 		DisposeTimelinePreview();
 		EditorGameZoom.OnEditModeSwitched(isEditMode);

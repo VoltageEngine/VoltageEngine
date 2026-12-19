@@ -128,6 +128,10 @@ namespace Voltage.Console
 			if (enabled)
 				Instance.Log(Core.ModeCycleDiagnostics());
 		}
+
+		[Command("mem-diag",
+			"Logs real memory use: process RAM, managed heap, and the textures and render targets on the GPU with the largest ones listed.")]
+		static void MemoryDiagnostics() => Instance.Log(Core.MemoryDiagnostics());
 #endif
 
 

@@ -478,6 +478,7 @@ namespace Voltage.Serialization
 				{
 					case "SmoothPixelArt": s.SmoothPixelArt = r.ReadBool(); break;
 					case "SmoothPixelArtFixedFrame": s.SmoothPixelArtFixedFrame = r.ReadBool(); break;
+					case "SmoothPixelArtMaxScale": s.SmoothPixelArtMaxScale = r.ReadInt(); break;
 					case "DeferredLighting": s.DeferredLighting = r.ReadBool(); break;
 					case "AmbientLightColor": s.AmbientLightColor = ReadColor(r); break;
 					case "RenderOrderVersion": s.RenderOrderVersion = r.ReadInt(); break;

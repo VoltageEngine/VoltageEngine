@@ -363,6 +363,7 @@ public partial class SpriteAnimator : SpriteRenderer, IUpdatable
 		else
 			UnPause();
 
+		Core.OnSwitchEditMode -= PauseInEditMode;
 		Core.OnSwitchEditMode += PauseInEditMode;
 	}
 
@@ -377,6 +378,14 @@ public partial class SpriteAnimator : SpriteRenderer, IUpdatable
 	public override void OnDisabled()
 	{
 		Core.OnSwitchEditMode -= PauseInEditMode;
+	}
+
+	// A removed component or a torn-down scene never gets OnDisabled, and the static event would keep
+	// the animator, its entity and its scene alive after every Play.
+	public override void OnRemovedFromEntity()
+	{
+		Core.OnSwitchEditMode -= PauseInEditMode;
+		base.OnRemovedFromEntity();
 	}
 #endif
 
