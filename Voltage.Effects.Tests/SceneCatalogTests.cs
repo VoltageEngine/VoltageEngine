@@ -78,6 +78,25 @@ public class SceneCatalogTests
 		Assert.That(SceneBuildSelection.Plan(_scenes, settings, false), Does.Not.Contain("Act 1/Room").And.Not.Contain("Act 2/Room"));
 	}
 
+	[Test]
+	public void Hitch_detection_is_on_by_default_and_its_two_switches_round_trip()
+	{
+		var settings = AotDeserializers.DeserializeProjectSettings("{\"InitialScene\":\"Main\"}");
+		Assert.That(settings.HitchDetection.Editor && settings.HitchDetection.DebugBuilds, Is.True);
+
+		settings.HitchDetection.Editor = false;
+		settings = AotDeserializers.DeserializeProjectSettings(Voltage.Persistence.Json.ToJson(settings));
+		bool editor = Core.IsEditorMode;
+		try
+		{
+			Core.IsEditorMode = true;
+			Assert.That(settings.HitchDetection.Enabled, Is.False);
+			Core.IsEditorMode = false;
+			Assert.That(settings.HitchDetection.Enabled, Is.True);
+		}
+		finally { Core.IsEditorMode = editor; }
+	}
+
 	[TestCase(true)]
 	[TestCase(false)]
 	public void Excluded_or_missing_startup_scene_blocks_the_build(bool debug)

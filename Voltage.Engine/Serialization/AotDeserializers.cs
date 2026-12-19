@@ -307,6 +307,7 @@ namespace Voltage.Serialization
 					case "ContentDirectory": data.ContentDirectory = r.ReadString(); break;
 					case "AssetBuild": data.AssetBuild = r.ReadObject(ReadAssetBuildSettings); break;
 					case "Loading": data.Loading = r.ReadObject(ReadLoadingSettings); break;
+					case "HitchDetection": data.HitchDetection = r.ReadObject(ReadHitchDetectionSettings); break;
 					case "BuildScenes": data.BuildScenes = r.ReadList(ReadSceneBuildRule); break;
 					default: r.SkipValue(); break;
 				}
@@ -330,6 +331,22 @@ namespace Voltage.Serialization
 					case "SparkSpeed": s.SparkSpeed = r.ReadFloat(); break;
 					case "TextColor": s.TextColor = ReadColor(r); break;
 					case "SparkColor": s.SparkColor = ReadColor(r); break;
+					default: r.SkipValue(); break;
+				}
+			}
+			return s;
+		}
+
+		private static ProjectSettings.HitchDetectionSettings ReadHitchDetectionSettings(JsonTokenReader r)
+		{
+			var s = new ProjectSettings.HitchDetectionSettings();
+			if (!r.BeginObject()) return s;
+			while (r.ReadNextKey(out var key))
+			{
+				switch (key)
+				{
+					case "Editor": s.Editor = r.ReadBool(); break;
+					case "DebugBuilds": s.DebugBuilds = r.ReadBool(); break;
 					default: r.SkipValue(); break;
 				}
 			}

@@ -16,7 +16,7 @@ Where to look when a game runs slowly or a frame takes too long. The editor has 
 
 ## Performance Profiler
 
-**Profiler > Performance Profiler** opens a live, read-only window. The menu item is a tick: the window stays open across sessions until you untick it.
+**Profiler > Performance Profiler** opens a live window. The menu item is a tick: the window stays open across sessions until you untick it.
 
 | Reading | Meaning |
 |---|---|
@@ -30,6 +30,17 @@ Where to look when a game runs slowly or a frame takes too long. The editor has 
 Frame time comes from the engine's unscaled delta (`Time.UnscaledDeltaTime`), so pausing the game or changing its time scale does not distort it.
 
 The numbers are for the editor's process. The editor draws its own windows on top of the game, so a frame in the editor is somewhat longer than the same frame in a built game. Compare like with like: measure before and after a change in the same place.
+
+### Hitch detection
+
+A hitch is one frame that takes much longer than the frames around it, seen as a short freeze or stutter. Two switches at the bottom of the window turn the game's own [frame-drop detector](#frame-drop-detection) on or off. Both are on by default and are saved in `ProjectSettings.json`, so they apply to everyone on the project.
+
+| Switch | Applies to |
+|---|---|
+| **In the Editor** | Play sessions in the editor. Takes effect at once. |
+| **In Debug builds** | Debug builds of the game. Takes effect in the next build. |
+
+The switches do nothing in a game that has no detector.
 
 ## Audio Profiler
 
@@ -62,24 +73,25 @@ Timings are recorded in Debug builds, and in any build started with the environm
 
 ## Frame-drop detection
 
-The profilers show what is happening now. They do not keep a record, so a stutter that happens once in ten minutes of play is gone before you can read it. **The engine has no built-in frame-drop detector.** A game that needs one adds it, and it is a small amount of code: time every frame, and when one runs long, write down what the game was doing.
+The profilers show what is happening now. They do not keep a record, so a stutter that happens once in ten minutes of play is gone before you can read it. **The engine has no built-in frame-drop detector**, only the switches above. A game that needs a detector adds it, and it is a small amount of code: time every frame, and when one runs long, write down what the game was doing.
 
-A detector usually does four things.
+A detector usually does five things.
 
-1. Measures each frame with `Time.UnscaledDeltaTime`, or with its own `Stopwatch` when it wants to time parts of the frame separately.
-2. Compares the frame against a threshold in milliseconds. Twice the target frame time is a common starting point.
-3. Ignores the frames it should expect to be slow, such as the first frames after a scene load.
-4. Writes a line to the Debug Log with `Debug.Warn`, and saves the details somewhere a person can read later.
+1. Checks `ProjectSettings.Instance.HitchDetection.Enabled`, which returns the switch for the current run: the editor's or the Debug build's.
+2. Measures each frame with `Time.UnscaledDeltaTime`, or with its own `Stopwatch` when it wants to time parts of the frame separately.
+3. Compares the frame against a threshold in milliseconds. Twice the target frame time is a common starting point.
+4. Ignores the frames it should expect to be slow, such as the first frames after a scene load.
+5. Writes a line to the Debug Log with `Debug.Warn`, and saves the details in the player's config folder, which `Environment.SpecialFolder.ApplicationData` gives on every system.
 
 ### Example: Jolt
 
-Jolt, a game built on Voltage, has a detector of this kind called `HitchTracker`. It is switched on from the game's debug menu together with a threshold in milliseconds. It keeps the last 120 frame times, and reports a frame that is over the threshold and at least twice the recent average. Then it writes one line to the Debug Log:
+Jolt, a game built on Voltage, has a detector of this kind called `HitchTracker`. It follows the two switches in the Performance Profiler; its threshold in milliseconds is in the game's player data. It keeps the last 120 frame times, and reports a frame that is over the threshold and at least twice the recent average. Then it writes one line to the Debug Log:
 
 ```
 Hitch 41.7 ms in Act1_Rooftop: report C:\Users\you\AppData\Roaming\Jolt\Hitches\20261122-141502-118_Act1_Rooftop.txt
 ```
 
-and saves a short plain-text report and a screenshot under `%AppData%/Jolt/Hitches`. The Debug Log line tells you it happened while you are in the editor; the report and the screenshot are there for afterwards.
+and saves a short plain-text report and a screenshot in the `Jolt/Hitches` folder under `%AppData%` on Windows, `~/.config` on Linux and the Steam Deck, and `~/Library/Application Support` on macOS. The Debug Log line tells you it happened while you are in the editor; the report and the screenshot are there for afterwards.
 
 ### Tools that react to a frame drop
 

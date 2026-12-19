@@ -1,13 +1,17 @@
+using Voltage.Editor.Builders;
+using Voltage.Editor.ProjectFile;
 using Voltage.Editor.Utils;
 using System;
+using System.IO;
 using ImGuiNET;
+using Voltage.Project;
 using Voltage.Utils;
 using Num = System.Numerics;
 
 namespace Voltage.Editor.Windows
 {
 	/// <summary>
-	/// Live read-only view of runtime performance: frame rate / frame time (with a rolling graph), managed-heap
+	/// Live view of runtime performance and the project's hitch detection switches: frame rate / frame time (with a rolling graph), managed-heap
 	/// size and GC counts, and renderer/scene stats (draw calls, entities, renderers, renderables).
 	/// </summary>
 	public class PerformanceProfilerWindow
@@ -103,7 +107,40 @@ namespace Voltage.Editor.Windows
 			ImGui.TextWrapped("Frame time uses the engine's unscaled delta. Green >= 55 FPS, amber >= 30, red below 30.");
 			ImGui.PopStyleColor();
 
+			DrawHitchDetection();
+
 			Gui.End();
+		}
+
+		private static void DrawHitchDetection()
+		{
+			ImGui.Spacing();
+			ImGui.Separator();
+
+			var project = ProjectManager.Instance.CurrentProject;
+			if (project == null)
+			{
+				ImGuiSafe.TextWrappedColoredSafe(Muted, "Hitch detection: open a project to change it.");
+				return;
+			}
+
+			ImGuiSafe.TextWrappedSafe("Hitch detection (?)");
+			Tip("A hitch is one frame that takes much longer than the frames around it. You see it as a short freeze or stutter.\n" +
+				"When this is on, the game can record each hitch while you play. Release builds never do.");
+
+			var settings = ProjectSettings.Instance.HitchDetection ??= new ProjectSettings.HitchDetectionSettings();
+			var changed = Gui.Checkbox("In the Editor", ref settings.Editor);
+			Tip("While playing in the editor. Takes effect at once.");
+			changed |= Gui.Checkbox("In Debug builds", ref settings.DebugBuilds);
+			Tip("In Debug builds of the game. Takes effect in the next build.");
+			if (!changed)
+				return;
+
+			try { AssetBuildSettingsStore.Save(project); }
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+			{
+				Debug.Error($"Hitch detection setting not saved: {ex.Message}");
+			}
 		}
 
 		private static void Tip(string text)

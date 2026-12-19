@@ -37,6 +37,7 @@ namespace Voltage.Project
 		public string ContentDirectory;
 		public AssetBuildSettings AssetBuild;
 		public LoadingSettings Loading = new();
+		public HitchDetectionSettings HitchDetection = new();
 
 		[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(List<SceneBuildRule>))]
 		public List<SceneBuildRule> BuildScenes = new();
@@ -50,6 +51,7 @@ namespace Voltage.Project
 		[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(EntitySettings))]
 		[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(AssetBuildSettings))]
 		[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(LoadingSettings))]
+		[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(HitchDetectionSettings))]
 		[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(SceneBuildRule))]
 		[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(string))]
 		public ProjectSettings()
@@ -77,6 +79,17 @@ namespace Voltage.Project
 			public float SparkSpeed = 1.4f;
 			public Microsoft.Xna.Framework.Color TextColor = new(237, 229, 196);
 			public Microsoft.Xna.Framework.Color SparkColor = new(255, 232, 74);
+		}
+
+		/// <summary>Where the game's own slow-frame detector may run. Release builds have none.</summary>
+		[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
+		public class HitchDetectionSettings
+		{
+			public bool Editor = true;
+			public bool DebugBuilds = true;
+
+			/// <summary>The switch that applies to this run: <see cref="Editor"/> in the editor, <see cref="DebugBuilds"/> in a built game.</summary>
+			public bool Enabled => Core.IsEditorMode ? Editor : DebugBuilds;
 		}
 
 		/// <summary>Per-scene build availability; scenes without a rule are included in both configurations.</summary>
