@@ -13,9 +13,9 @@ sidebar_position: 13
 |---|---|
 | Scene to load on startup | The scene the game opens first. It is saved to `ProjectSettings.json` and must be included in the configuration being built. |
 | Scenes in Build | Which scenes ship in Debug and in Release; see [Scenes in Build](#scenes-in-build). |
-| Target Platform | Windows (x64), Linux (x64), macOS (x64) or macOS (ARM64 / Apple Silicon). Nintendo Switch, PlayStation 4/5 and Xbox (GDK) are listed but not available yet. |
+| Target Platform | Windows (x64), Linux (x64), macOS (x64), macOS (ARM64 / Apple Silicon) or, on a Mac, macOS (Universal: Intel + Apple Silicon). Nintendo Switch, PlayStation 4/5 and Xbox (GDK) are listed but not available yet. |
 | Debug Build | Off (default) publishes Release with full optimisation. On publishes Debug with full symbols. |
-| Native AOT | On (default) compiles a trimmed native executable, the build you ship. Off makes a plain self-contained build that is faster to produce and needs no C++ build tools. |
+| Native AOT | On (default) compiles a trimmed native executable, the build you ship. Off makes a plain self-contained build that is faster to produce and needs no C++ build tools. Always on for a universal macOS build. |
 | Build in glibc-compat container | Linux targets only; see [Linux builds](#linux-builds). |
 | Compile assets on build | Compiles textures, Aseprite files and fonts with MGCB first; configure it under **Build > Asset Build**. Off copies `Content` as-is. |
 
@@ -37,9 +37,28 @@ If no container runtime is found, the build falls back to a direct publish and l
 
 A macOS build produces `bin/<Configuration>/<rid>/<Project>.app`. The executable is in `Contents/MacOS`, MonoGame's SDL2 and OpenAL libraries are in `Contents/Frameworks`, and the content, data, scenes and `ProjectSettings.json` are in `Contents/Resources`. When the game starts from the bundle, the engine points `AppContext.BaseDirectory` at `Contents/Resources`, so code that reads files relative to it needs no changes. Debug symbols (`.dSYM`, and `.pdb` from Native AOT builds) stay next to the app instead of inside it.
 
-`Info.plist` takes its name, version and executable name from the project and requires macOS 12 or later. The bundle identifier is `com.<company>.<project>`, built from `AssemblyCompany` in `Properties/AssemblyInfo.cs`, and `AssemblyCopyright` becomes the copyright line. The icon is converted from the project's `Icon.ico`, or `Icon.bmp` when there is no `.ico`.
+`Info.plist` takes its name, version and executable name from the project and requires macOS 12 or later, the version a Native AOT executable is also linked for. The bundle identifier is `com.<company>.<project>`, built from `AssemblyCompany` in `Properties/AssemblyInfo.cs`, and `AssemblyCopyright` becomes the copyright line. The icon is converted from the project's `Icon.ico`, or `Icon.bmp` when there is no `.ico`.
 
-The app is signed with the identity in the engine's `Voltage.Editor/mac-signing-identity.txt`, the same file the editor's own app uses (see [Installation](../getting-started/installation.md)). Without that file, or if signing with it fails, the app is signed ad hoc. Either signature runs on the Mac that built it. A copy downloaded on another Mac is blocked by Gatekeeper unless it is signed with a Developer ID and notarized, which Build Game does not do. Icons and signing need macOS, so a macOS build made on Windows or Linux has no icon and no signature.
+The app is signed with the identity in the engine's `Voltage.Editor/mac-signing-identity.txt`, the same file the editor's own app uses (see [Installation](../getting-started/installation.md)). Without that file, or if signing with it fails, the app is signed ad hoc. Either signature runs on the Mac that built it. A copy downloaded on another Mac is blocked by Gatekeeper unless it is signed with a Developer ID and notarized, which Build Game does not do; see below. Icons and signing need macOS, so a macOS build made on Windows or Linux has no icon and no signature.
+
+### Universal builds
+
+**macOS (Universal: Intel + Apple Silicon)** makes one app that runs natively on both kinds of Mac, so players have a single download to choose. It compiles the game once for each processor and merges the two, so it takes about twice as long and the executable is about twice the size; the content is shared. It needs a Mac and Native AOT, and every plugin with native libraries has to ship them for both `osx-x64` and `osx-arm64`.
+
+### Giving a macOS build to players
+
+`tools/macos/sign-game.sh` turns finished Release builds into a download that opens on any Mac. Set it up once, with a paid Apple Developer account:
+
+1. In Xcode, open **Settings > Accounts**, pick the team, then **Manage Certificates > + > Developer ID Application**. Only the team's Account Holder can create it.
+2. Create an app-specific password at [account.apple.com](https://account.apple.com) and store it in the keychain under a name of your choice: `xcrun notarytool store-credentials <profile> --apple-id <Apple ID> --team-id <team ID>`.
+
+Then, for each release, make a universal build and run:
+
+```bash
+tools/macos/sign-game.sh --profile <profile> <project>/bin/Release/osx-universal/<Project>.app
+```
+
+The script signs a copy with the hardened runtime, has Apple notarize it, staples the ticket and checks the result the way Gatekeeper does. `bin/Release/mac-signed` then holds `<Project>.app`, to push with itch.io's butler, and `<Project>-mac-universal.zip`, to upload in a browser. The original build is not changed. A single-processor app works too, and separate `osx-x64` and `osx-arm64` apps passed together are merged first. Only Native AOT builds are supported.
 
 ## Scenes in Build
 

@@ -17,6 +17,9 @@ public class BuildPlatform
 	/// <summary>.NET Runtime Identifier passed to dotnet publish via -r.</summary>
 	public string RuntimeIdentifier { get; init; }
 
+	/// <summary>The RIDs a universal target publishes and merges into one app; null for a single-processor target.</summary>
+	public IReadOnlyList<string> MergedRuntimes { get; init; }
+
 	/// <summary>Short suffix appended to the Build output folder (e.g. "Build/win-x64").</summary>
 	public string FolderSuffix { get; init; }
 
@@ -64,6 +67,15 @@ public class BuildPlatform
 			FolderSuffix = "osx-arm64",
 			IsAvailable = true,
 			UnavailableReason = null
+		},
+		new()
+		{
+			DisplayName = "macOS (Universal: Intel + Apple Silicon)",
+			RuntimeIdentifier = "osx-universal",
+			MergedRuntimes = new[] { "osx-x64", "osx-arm64" },
+			FolderSuffix = "osx-universal",
+			IsAvailable = OperatingSystem.IsMacOS(),
+			UnavailableReason = OperatingSystem.IsMacOS() ? null : "Merging the Intel and Apple Silicon builds needs Apple's tools, so this target builds only on a Mac."
 		},
 		new()
 		{

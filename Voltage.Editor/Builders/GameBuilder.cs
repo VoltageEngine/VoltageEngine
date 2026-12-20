@@ -73,6 +73,14 @@ public static class GameBuilder
 			return false;
 		}
 
+		if (platform.MergedRuntimes != null && !aot)
+		{
+			const string needsAot = "A universal macOS build needs Native AOT: the .NET libraries of a plain build are separate for each processor.";
+			Debug.Error(needsAot, "GameBuilder");
+			OnBuildFinished?.Invoke(false, needsAot);
+			return false;
+		}
+
 		var configuration = debugBuild ? "Debug" : "Release";
 
 		var buildDir = GetBuildOutputDirectory(project, platform, configuration);
@@ -158,7 +166,7 @@ public static class GameBuilder
 
 			// 2)  Publish the game project (self-contained + trimmed)
 			OnBuildStepStarted?.Invoke($"Publishing game executable ({platform.DisplayName}, {configuration}, AOT + Trimmed)...");
-			bool publishSuccess = await Task.Run(() => PublishProject(project, platform, configuration, buildDir, useLinuxCompatContainer && aot, aot, cancellationToken), cancellationToken);
+			bool publishSuccess = await Task.Run(() => PublishRuntimes(project, platform, configuration, buildDir, useLinuxCompatContainer && aot, aot, cancellationToken), cancellationToken);
 			OnBuildStepCompleted?.Invoke("Publish game executable", publishSuccess);
 
 			// Restore editor-flavored DLLs immediately after publish so the Roslyn script
@@ -257,11 +265,39 @@ public static class GameBuilder
 		}
 	}
 
+	/// <summary>Publishes the target into <paramref name="buildDir"/>; a universal one publishes each processor in turn and merges them there.</summary>
+	private static bool PublishRuntimes(IGameProject project, BuildPlatform platform, string configuration, string buildDir, bool useLinuxCompatContainer, bool aot, CancellationToken cancellationToken)
+	{
+		if (platform.MergedRuntimes == null)
+			return PublishProject(project, platform, platform.RuntimeIdentifier, configuration, buildDir, useLinuxCompatContainer, aot, cancellationToken);
+
+		if (!PublishProject(project, platform, platform.MergedRuntimes[0], configuration, buildDir, false, aot, cancellationToken))
+			return false;
+
+		foreach (var rid in platform.MergedRuntimes.Skip(1))
+		{
+			var other = Path.Combine(project.ProjectPath, "obj", "publish", platform.RuntimeIdentifier, rid);
+			try
+			{
+				if (Directory.Exists(other))
+					Directory.Delete(other, true);
+				if (!PublishProject(project, platform, rid, configuration, other, false, aot, cancellationToken) || !MacAppBundler.Merge(buildDir, other))
+					return false;
+			}
+			finally
+			{
+				if (Directory.Exists(other))
+					Directory.Delete(other, true);
+			}
+		}
+		return true;
+	}
+
 	/// <summary>
 	/// Publishes the game project using dotnet publish as an AOT, trimmed deployment.
 	/// Note: EngineLibs should already contain runtime (non-EDITOR) DLLs at this point.
 	/// </summary>
-	private static bool PublishProject(IGameProject project, BuildPlatform platform, string configuration, string buildDir, bool useLinuxCompatContainer, bool aot, CancellationToken cancellationToken)
+	private static bool PublishProject(IGameProject project, BuildPlatform platform, string runtimeIdentifier, string configuration, string buildDir, bool useLinuxCompatContainer, bool aot, CancellationToken cancellationToken)
 	{
 		try
 		{
@@ -290,7 +326,7 @@ public static class GameBuilder
 			if (useLinuxCompatContainer && LinuxContainerBuild.IsLinux(platform) && !OperatingSystem.IsWindows())
 			{
 				var outcome = LinuxContainerBuild.Publish(
-					csprojPath, project.ProjectName, project.ProjectPath, platform.RuntimeIdentifier,
+					csprojPath, project.ProjectName, project.ProjectPath, runtimeIdentifier,
 					configuration, buildDir, cancellationToken, out var containerMessage);
 
 				switch (outcome)
@@ -315,12 +351,12 @@ public static class GameBuilder
 
 			var arguments = $"publish \"{csprojPath}\" " +
 			                $"-c {configuration} " +
-			                $"-r {platform.RuntimeIdentifier} " +
+			                $"-r {runtimeIdentifier} " +
 			                $"-o \"{buildDir}\" " +
 			                $"--self-contained true " +
 			                // Own restore output (project.assets.json, nuget.g.*): a plain `dotnet build` of the same project
 			                // rewrites obj/project.assets.json without the RID, which fails a running publish with NETSDK1047.
-			                $"-p:MSBuildProjectExtensionsPath=\"{Path.Combine(project.ProjectPath, "obj", "publish", platform.RuntimeIdentifier)}/\" " +
+			                $"-p:MSBuildProjectExtensionsPath=\"{Path.Combine(project.ProjectPath, "obj", "publish", runtimeIdentifier)}/\" " +
 			                (aot
 				                ? $"-p:PublishAot=true -p:PublishTrimmed=true -p:TrimMode=link -p:TrimmerRootAssembly={project.ProjectName} " +
 				                  // Unoptimized Debug AOT is ~10x slower at Aseprite prep (7.7 s vs 0.8 s checkpoint reload); DEBUG stays defined.
@@ -343,6 +379,13 @@ public static class GameBuilder
 			if (OperatingSystem.IsWindows() &&
 			    (!processInfo.Environment.TryGetValue("OS", out var hostOs) || string.IsNullOrWhiteSpace(hostOs)))
 				processInfo.Environment["OS"] = "Windows_NT";
+
+			if (MacAppBundler.Applies(platform))
+			{
+				// Without it the linker stamps the executable with this Mac's own macOS version as the oldest it runs on.
+				processInfo.Environment["MACOSX_DEPLOYMENT_TARGET"] = MacAppBundler.MinimumSystemVersion;
+				DeleteLinkedExecutables(project, configuration, runtimeIdentifier);
+			}
 
 			// vcvarsall (run for the NativeAOT link) does `pushd Installer & vswhere.exe`, which fails when
 			// NoDefaultCurrentDirectoryInExePath is set (agent-launched editors inherit it); the "not recognized"
@@ -388,6 +431,20 @@ public static class GameBuilder
 		{
 			Debug.Error($"Error during dotnet publish: {ex.Message}");
 			return false;
+		}
+	}
+
+	/// <summary>Forces a relink: an unchanged game would otherwise keep an executable linked for another minimum macOS version.</summary>
+	private static void DeleteLinkedExecutables(IGameProject project, string configuration, string runtimeIdentifier)
+	{
+		var output = Path.Combine(project.ProjectPath, "bin", configuration);
+		if (!Directory.Exists(output))
+			return;
+		foreach (var framework in Directory.GetDirectories(output, "net*"))
+		{
+			var linked = Path.Combine(framework, runtimeIdentifier, "native", project.ProjectName);
+			if (File.Exists(linked))
+				File.Delete(linked);
 		}
 	}
 

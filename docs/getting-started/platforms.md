@@ -16,6 +16,7 @@ The Voltage Editor and the games it builds run on MonoGame DesktopGL (SDL2 and O
 | Linux x64 | Available | Folder with a native executable. |
 | macOS x64 (Intel) | Available | `<Project>.app` bundle. |
 | macOS ARM64 (Apple Silicon) | Available | `<Project>.app` bundle. |
+| macOS Universal (Intel and Apple Silicon) | Available on a Mac | One `<Project>.app` bundle that runs natively on both. |
 | Nintendo Switch, PlayStation 4/5, Xbox (GDK) | Listed, not yet available | Need the platform SDK and a platform MonoGame backend. |
 
 Choose the target in **Build > Build Game**; see [Build Game](../editor/game-build.md). With **Native AOT** checked (the default), the game is compiled ahead of time and trimmed into a native executable that needs no .NET runtime; this is the build to ship. Unchecked, the build is a plain self-contained publish: faster, and no C++ toolchain needed, which suits quick tests. Engine serialization is generated at compile time so both work (see [Serialization and NativeAOT](../engine/serialization-and-aot.md)).
@@ -38,7 +39,7 @@ NativeAOT binaries depend on the C library of the machine that built them. When 
 
 ## macOS
 
-A macOS build is a signed `.app` bundle with the SDL2 and OpenAL libraries in `Contents/Frameworks` and game content in `Contents/Resources`. It is signed with your configured identity, or ad-hoc; distributing outside your own Macs needs a Developer ID signature and notarization, which you do separately. Icons and signing require building on a Mac.
+A macOS build is a signed `.app` bundle with the SDL2 and OpenAL libraries in `Contents/Frameworks` and game content in `Contents/Resources`. It is signed with your configured identity, or ad-hoc; distributing outside your own Macs needs a Developer ID signature and notarization, which `tools/macos/sign-game.sh` adds afterwards (see [Giving a macOS build to players](../editor/game-build.md#giving-a-macos-build-to-players)). Icons and signing require building on a Mac.
 
 ## Shaders
 

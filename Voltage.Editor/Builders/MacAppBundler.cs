@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -15,6 +16,9 @@ namespace Voltage.Editor.Builders;
 /// </summary>
 public static class MacAppBundler
 {
+	/// <summary>The oldest macOS a game runs on: what the executable is linked for and what Info.plist asks for.</summary>
+	public const string MinimumSystemVersion = "12.0";
+
 	/// <summary>True for the macOS targets, which publish as an app bundle.</summary>
 	public static bool Applies(BuildPlatform platform) => platform.RuntimeIdentifier.StartsWith("osx", StringComparison.Ordinal);
 
@@ -88,6 +92,38 @@ public static class MacAppBundler
 		}
 	}
 
+	/// <summary>Adds the other processor's code from the publish in <paramref name="other"/> to the executables, libraries and symbols in <paramref name="buildDir"/>.</summary>
+	public static bool Merge(string buildDir, string other)
+	{
+		var files = BinariesIn(buildDir).Union(BinariesIn(other)).ToList();
+		foreach (var file in files)
+		{
+			var target = Path.Combine(buildDir, file);
+			var addition = Path.Combine(other, file);
+			if (!File.Exists(target) || !File.Exists(addition))
+			{
+				Debug.Error($"{file} was published for only one processor, so the app cannot be universal. If a plugin ships it, the plugin needs both an osx-x64 and an osx-arm64 version.", "MacAppBundler");
+				return false;
+			}
+
+			// MonoGame's libraries already hold both processors and come out the same in each publish.
+			if (File.ReadAllBytes(target).AsSpan().SequenceEqual(File.ReadAllBytes(addition)))
+				continue;
+
+			var merged = target + ".universal";
+			if (!Run("/usr/bin/lipo", "-create", target, addition, "-output", merged))
+			{
+				Debug.Error($"Could not merge the Intel and Apple Silicon versions of {file}.", "MacAppBundler");
+				return false;
+			}
+			File.Move(merged, target, true);
+		}
+		return true;
+	}
+
+	private static IEnumerable<string> BinariesIn(string directory) =>
+		Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories).Where(IsMachO).Select(f => Path.GetRelativePath(directory, f));
+
 	/// <summary>The executable inside the bundle, or null when there is no bundle.</summary>
 	public static string FindExecutable(IGameProject project, string buildDir)
 	{
@@ -135,7 +171,7 @@ public static class MacAppBundler
 		       (hasIcon ? Entry("CFBundleIconFile", project.ProjectName) : "") +
 		       (string.IsNullOrWhiteSpace(copyright) ? "" : Entry("NSHumanReadableCopyright", copyright)) +
 		       Entry("LSApplicationCategoryType", "public.app-category.games") +
-		       Entry("LSMinimumSystemVersion", "12.0") +
+		       Entry("LSMinimumSystemVersion", MinimumSystemVersion) +
 		       "\t<key>NSHighResolutionCapable</key>\n\t<true/>\n" +
 		       "</dict>\n</plist>\n";
 	}

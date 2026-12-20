@@ -267,15 +267,20 @@ public class GameBuildWindow
 
 			VoltageEditorUtils.SmallVerticalSpace();
 
-			var nativeAotValue = _nativeAot.Value;
+			var universal = selectedPlatform.MergedRuntimes != null;
+			var nativeAotValue = universal || _nativeAot.Value;
+			ImGui.BeginDisabled(universal);
 			if (Gui.Checkbox("Native AOT", ref nativeAotValue))
 				_nativeAot.Value = nativeAotValue;
-			if (ImGui.IsItemHovered())
-				ImGuiSafe.SetTooltipSafe("On: the trimmed native build you ship.\nOff: a plain self-contained build that is faster and needs no C++ build tools.");
+			ImGui.EndDisabled();
+			if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+				ImGuiSafe.SetTooltipSafe(universal
+					? "Always on for a universal build, which compiles the game once for each processor."
+					: "On: the trimmed native build you ship.\nOff: a plain self-contained build that is faster and needs no C++ build tools.");
 
 			VoltageEditorUtils.SmallVerticalSpace();
 
-			ImGui.TextWrapped(_nativeAot.Value
+			ImGui.TextWrapped(nativeAotValue
 				? "The game will be published as a self-contained, trimmed executable for standalone deployment."
 				: "The game will be published as a self-contained executable without native compilation or trimming.");
 
@@ -756,7 +761,7 @@ public class GameBuildWindow
 		{
 			try
 			{
-				bool success = await GameBuilder.BuildGameAsync(project, platform, AssetBuildSettingsStore.Get().Enabled, debugBuild, _linuxCompatContainer.Value, _nativeAot.Value, token);
+				bool success = await GameBuilder.BuildGameAsync(project, platform, AssetBuildSettingsStore.Get().Enabled, debugBuild, _linuxCompatContainer.Value, platform.MergedRuntimes != null || _nativeAot.Value, token);
 
 				if (success && runAfterBuild)
 				{

@@ -74,7 +74,7 @@ A struct with an explicit parameterless constructor is error VLT003: the reader 
 2. Builds `Voltage.Persistence` and `Voltage.Engine` without `EDITOR` and copies them into the project's `EngineLibs/`.
 3. Verifies every plugin and regenerates the plugin build files. An `Unavailable` or `Failed` plugin stops the build.
 4. Compiles the project's custom effects.
-5. Runs `dotnet publish --self-contained` for the target runtime. With AOT on (the default) this adds NativeAOT and trimming; with AOT off it is a plain self-contained build that needs no C++ toolchain.
+5. Runs `dotnet publish --self-contained` for the target runtime. With AOT on (the default) this adds NativeAOT and trimming; with AOT off it is a plain self-contained build that needs no C++ toolchain. A universal macOS build publishes `osx-x64` and `osx-arm64` in turn and merges their native files with `lipo`.
 6. Copies the engine content (fonts and effect overrides), optionally compiles `Content/` with MGCB, then copies the project's content and plugin content.
 7. Copies `Data/` (including `assets.manifest`), then copies the selected scenes and every prefab at their project-relative paths, dropping excluded scenes from the manifest.
 8. Copies `ProjectSettings.json`, and on macOS packages an `.app` bundle.
