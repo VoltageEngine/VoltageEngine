@@ -9,20 +9,32 @@ const semver = require('semver');
 
 test('patched registry dependencies meet the advisory fix versions', () => {
   const minimums = {
+    'body-parser': '1.20.9',
     'brace-expansion': '1.1.21',
     compression: '1.8.2',
-    dompurify: '3.4.16',
+    'cross-spawn': '7.1.1',
+    'css-what': '8.1.0',
+    dompurify: '3.5.0',
+    'domutils-upstream': '4.1.0',
     'es-toolkit': '1.53.1',
-    'fast-uri': '3.1.8',
+    'fast-uri': '3.1.9',
+    'follow-redirects': '1.16.2',
     'http-cache-semantics': '4.2.1',
-    joi: '17.13.8',
+    'http-proxy-middleware': '2.0.12',
+    joi: '17.13.9',
     katex: '0.18.2',
-    'postcss-selector-parser': '7.1.6',
+    parse5: '8.1.1',
+    'postcss-selector-parser': '7.1.8',
     'proxy-addr': '2.0.8',
-    'serialize-javascript': '7.1.2',
+    qs: '6.16.1',
+    semver: '6.3.2 - 6 || >=7.8.6',
+    'serialize-javascript': '7.1.3',
     'shell-quote': '1.11.0',
     'source-map-js': '1.2.2',
+    terser: '5.51.3',
     tinypool: '2.1.2',
+    'websocket-driver': '0.8.3',
+    ws: '7.5.14 - 7 || >=8.23.0',
   };
   const lock = require('../package-lock.json');
   for (const [name, minimum] of Object.entries(minimums)) {
@@ -30,7 +42,7 @@ test('patched registry dependencies meet the advisory fix versions', () => {
       location.endsWith(`/node_modules/${name}`) || location === `node_modules/${name}`);
     assert.ok(copies.length, `Missing dependency: ${name}`);
     for (const [location, pkg] of copies) {
-      assert.ok(semver.gte(pkg.version, minimum), `${location}: ${pkg.version} < ${minimum}`);
+      assert.ok(semver.satisfies(pkg.version, minimum.includes(' ') ? minimum : `>=${minimum}`), `${location}: ${pkg.version} is not ${minimum} or newer`);
     }
   }
   assert.equal(require('braces/package.json').version, '3.0.3+voltage.1');
@@ -122,6 +134,39 @@ test('updated selector and math renderers support the documentation APIs', () =>
   const rendered = require('katex').renderToString('E = mc^2', { throwOnError: true });
   assert.match(rendered, /katex/);
   assert.match(rendered, /<math/);
+});
+
+test('patched HTML and selector packages still work for their older consumers', () => {
+  const $ = require('cheerio').load('<div id="a"><p class="x">One <b>two</b></p><p>Three</p></div>');
+  assert.equal($('#a > p.x').next().text(), 'Three');
+  $('b').remove();
+  assert.equal($('#a').html(), '<p class="x">One </p><p>Three</p>');
+  const PrettyError = require('pretty-error');
+  assert.match(new PrettyError().withoutColors().render(new Error('boom')), /boom/);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><style>#b>path{fill:red}</style><g id="b"><path d="M0 0h5"/></g></svg>';
+  assert.match(require('svgo').optimize(svg, { plugins: ['inlineStyles'] }).data, /style="fill:red"/);
+});
+
+test('patched WebSocket driver still serves the dev server socket library', { timeout: 5000 }, async () => {
+  const sockjs = require('sockjs');
+  const { Client } = require('faye-websocket');
+  const server = require('node:http').createServer();
+  const echo = sockjs.createServer({ log() {} });
+  echo.on('connection', connection => connection.on('data', message => connection.write(message)));
+  echo.installHandlers(server, { prefix: '/ws' });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const client = new Client(`ws://127.0.0.1:${server.address().port}/ws/000/voltage1/websocket`);
+  try {
+    const reply = await new Promise((resolve, reject) => {
+      client.on('open', () => client.send(JSON.stringify(['ping'])));
+      client.on('message', ({ data }) => data.startsWith('a') && resolve(data));
+      client.on('error', reject);
+    });
+    assert.equal(reply, 'a["ping"]');
+  } finally {
+    client.close();
+    server.close();
+  }
 });
 
 test('patched Tinypool retains Docusaurus worker import and workerData behavior', async () => {

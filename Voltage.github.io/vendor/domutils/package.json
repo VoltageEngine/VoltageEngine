@@ -1,0 +1,15 @@
+{
+  "name": "domutils",
+  "version": "4.1.2+voltage.1",
+  "private": true,
+  "description": "Local wrapper that gives patched domutils 4 the type guards domutils 2 and 3 exported.",
+  "license": "BSD-2-Clause",
+  "main": "index.js",
+  "dependencies": {
+    "domhandler": "^5.0.3",
+    "domutils-upstream": "npm:domutils@^4.1.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
