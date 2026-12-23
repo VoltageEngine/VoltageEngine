@@ -12,6 +12,7 @@ test('patched registry dependencies meet the advisory fix versions', () => {
     'brace-expansion': '1.1.21',
     compression: '1.8.2',
     dompurify: '3.4.16',
+    'es-toolkit': '1.53.1',
     'fast-uri': '3.1.8',
     'http-cache-semantics': '4.2.1',
     joi: '17.13.8',
